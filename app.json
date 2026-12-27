@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "gestor-ventas-mobile",
+    "name": "Gestor de Ventas",
     "slug": "gestor-ventas-mobile",
     "version": "1.0.0",
     "platforms": [
@@ -14,6 +14,12 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.gestorventas.app",
+      "versionCode": 1,
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -29,7 +35,8 @@
       }
     },
     "plugins": [
-      "@ng-native/metro"
+      "@ng-native/metro",
+      "expo-sqlite"
     ]
   }
 }

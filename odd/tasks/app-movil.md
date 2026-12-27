@@ -1,6 +1,6 @@
 # Feature: app móvil de Gestor de Ventas (Fase 4)
 
-**Status:** En desarrollo. Milestone 1 hecho (sin commit).
+**Status:** Código de M1–M4 hecho y M5 a medias (README sí, APK no). Sin commit desde el M1.
 **Risk:** critical (auth, datos financieros, datos personales, offline).
 **Rollback:** repo nuevo; borrar la carpeta `gestor-ventas-mobile` no afecta a la web ni a Supabase.
 
@@ -14,7 +14,20 @@
 - **L3 (2026-12-27):** el cliente Supabase se crea al importar el módulo y en Node no existe
   AsyncStorage; `vitest.setup.ts` lo sustituye por uno en memoria.
 - **L4 (2026-12-27):** M1 hecho. `npm run typecheck` exit 0; `npm test` 3 tests, exit 0.
-  No se probó en emulador ni dispositivo.
+  No se probó en emulador ni dispositivo. Commit `9418315`.
+- **L5 (2026-12-27):** M2 hecho. `CatalogService` solo lee: `products`, `product_channels`,
+  `suppliers`, `channels`, y `storage.createSignedUrls` con 1 hora de validez. Las imágenes se
+  copian a la caché del teléfono con `expo-file-system/legacy`. Pantallas: lista (`app-products`)
+  y detalle (`app-product-detail`), con navegación por señal en `app.ts`.
+  `npm run typecheck` exit 0; `npm test` 11 tests, exit 0. No se probó en emulador ni dispositivo.
+- **L6 (2026-12-27, noche):** el usuario pide terminar la app sin parar, sin commit ni push, y
+  dejar un informe en `.md`. Hechos M3 (pedidos), M4 (offline con `expo-sqlite` y NetInfo) y
+  M5 parcial (`app.json`, `eas.json`, README, `expo prebuild`). `expo export --platform android`
+  exit 0 (bundle Hermes 5.1 MB). `gradlew assembleRelease` exit 1: sin Android SDK y timeout al
+  bajar Gradle 9.4.1. Revisión aplicada: dependencia win32 fuera de `package.json`, índice de
+  ítems, `getProduct`, tope de 5 intentos en la cola, marca de sincronización con solape,
+  error de red cuando no hay caché, promesa compartida en `syncAll`.
+  `npm run typecheck` exit 0; `npm test` 27 tests, exit 0. Informe: `INFORME-2026-12-27.md`.
 
 ## Contexto
 
@@ -73,10 +86,10 @@ Plan original: `gestor-ventas/odd/tasks/gestor-ventas.md` (Fase 4).
 - [x] **T2 (S1.2):** crear entorno, cliente Supabase y su adaptador de almacenamiento.
 - [x] **T3 (S1.3):** sesión persistente y guard de rutas.
 - [x] **T4 (S1.4):** pantalla de acceso con su servicio y tests.
-- [ ] **T5 (S2.x):** catálogo (siguiente sesión).
-- [ ] **T6 (S3.x):** pedidos.
-- [ ] **T7 (S4.x):** offline y cola de cambios.
-- [ ] **T8 (S5.x):** build del APK y README.
+- [x] **T5 (S2.x):** catálogo leído de Supabase, con proveedor, canales, URLs firmadas y copia local de las imágenes.
+- [x] **T6 (S3.x):** pedidos: lista, detalle y cambio de estado con las transiciones de la web.
+- [x] **T7 (S4.x):** réplica SQLite, cola de cambios con reintento y sincronización por `updated_at`.
+- [ ] **T8 (S5.x):** README hecho; APK no generado (falta Android SDK y la descarga de Gradle falla por red).
 
 ## Execution Plan
 
