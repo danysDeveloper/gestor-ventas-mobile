@@ -12,6 +12,8 @@
     "@ng-native/metro": "0.34.1",
     "@ng-native/platform": "0.34.1",
     "@oxc-angular/binding-win32-x64-msvc": "^0.0.41",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@supabase/supabase-js": "^2.121.0",
     "expo": "~58.1.0",
     "expo-status-bar": "~58.0.3",
     "expo-system-ui": "~58.0.6",
@@ -23,7 +25,6 @@
     "@angular/compiler-cli": "^22.0.0",
     "@babel/core": "^7.29.7",
     "@ng-native/testing": "0.34.1",
-    "@rolldown/binding-win32-x64-msvc": "^1.6.0",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3",
     "vitest": "^5.0.0"

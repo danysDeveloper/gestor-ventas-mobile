@@ -1,6 +1,6 @@
 # Feature: app móvil de Gestor de Ventas (Fase 4)
 
-**Status:** En desarrollo. Milestone 1 en curso.
+**Status:** En desarrollo. Milestone 1 hecho (sin commit).
 **Risk:** critical (auth, datos financieros, datos personales, offline).
 **Rollback:** repo nuevo; borrar la carpeta `gestor-ventas-mobile` no afecta a la web ni a Supabase.
 
@@ -8,6 +8,13 @@
 
 - **L1 (2026-12-27, usuario):** «si» — autoriza empezar la Fase 4 con Angular Native (ng-native) en
   `C:\Users\DanysDev\projects\gestor-ventas-mobile`, repo hermano de `gestor-ventas`.
+- **L2 (2026-12-27):** el primer `create-expo-app` se cortó por timeout y dejó truncado el binario
+  `@oxc-angular/binding-win32-x64-msvc` (5,1 MB en vez de 9,9 MB). Todos los tests fallaban con
+  «Cannot find native binding». Se reinstaló ese paquete y los tests cargan.
+- **L3 (2026-12-27):** el cliente Supabase se crea al importar el módulo y en Node no existe
+  AsyncStorage; `vitest.setup.ts` lo sustituye por uno en memoria.
+- **L4 (2026-12-27):** M1 hecho. `npm run typecheck` exit 0; `npm test` 3 tests, exit 0.
+  No se probó en emulador ni dispositivo.
 
 ## Contexto
 
@@ -62,10 +69,10 @@ Plan original: `gestor-ventas/odd/tasks/gestor-ventas.md` (Fase 4).
 
 ## Tasks
 
-- [ ] **T1 (S1.1):** verificar el esqueleto del template y sus comandos.
-- [ ] **T2 (S1.2):** crear entorno, cliente Supabase y su adaptador de almacenamiento.
-- [ ] **T3 (S1.3):** sesión persistente y guard de rutas.
-- [ ] **T4 (S1.4):** pantalla de acceso con su servicio y tests.
+- [x] **T1 (S1.1):** verificar el esqueleto del template y sus comandos.
+- [x] **T2 (S1.2):** crear entorno, cliente Supabase y su adaptador de almacenamiento.
+- [x] **T3 (S1.3):** sesión persistente y guard de rutas.
+- [x] **T4 (S1.4):** pantalla de acceso con su servicio y tests.
 - [ ] **T5 (S2.x):** catálogo (siguiente sesión).
 - [ ] **T6 (S3.x):** pedidos.
 - [ ] **T7 (S4.x):** offline y cola de cambios.

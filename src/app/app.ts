@@ -1,25 +1,34 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Pressable, SafeAreaProvider, SafeAreaView, Text, View } from '@ng-native/components';
 import { StatusBar } from '@ng-native/device';
+import { Login } from './auth/login.ts';
+import { AuthService } from './core/auth.service.ts';
 
 /**
- * Element names are lowercase, and that is load-bearing rather than style: an uppercase name such
- * as <View> matches no component's selector, and the Metro transform fails the build on it.
+ * Raíz de la app: espera la sesión guardada y muestra el acceso o la
+ * pantalla con la sesión abierta.
  */
 @Component({
-  imports: [Pressable, SafeAreaProvider, SafeAreaView, Text, View],
   selector: 'app-root',
+  imports: [Login, Pressable, SafeAreaProvider, SafeAreaView, Text, View],
   template: `
     <safe-area-provider>
       <safe-area-view class="screen">
-        <view class="body">
-          <text class="title">Angular, natively</text>
-          <text class="hint">Real native views. React is never in the render path.</text>
-
-          <pressable accessibilityRole="button" class="button" (press)="count.set(count() + 1)">
-            <text class="label">Tapped {{ count() }} times</text>
-          </pressable>
-        </view>
+        @if (!auth.ready()) {
+          <view class="body">
+            <text class="hint">Cargando…</text>
+          </view>
+        } @else if (auth.session(); as session) {
+          <view class="body">
+            <text class="title">Gestor de Ventas</text>
+            <text class="hint">{{ session.user.email }}</text>
+            <pressable class="button" accessibilityRole="button" (press)="signOut()">
+              <text class="label">Salir</text>
+            </pressable>
+          </view>
+        } @else {
+          <app-login />
+        }
       </safe-area-view>
     </safe-area-provider>
   `,
@@ -29,7 +38,7 @@ import { StatusBar } from '@ng-native/device';
     }
     .screen {
       flex: 1;
-      background-color: #f5f5f7;
+      background-color: #f4efe9;
     }
     .body {
       flex: 1;
@@ -38,12 +47,12 @@ import { StatusBar } from '@ng-native/device';
       padding: 24px;
     }
     .title {
-      color: #101014;
-      font-size: 28px;
+      color: #26201c;
+      font-size: 26px;
       font-weight: 700;
     }
     .hint {
-      color: #5f5f6b;
+      color: #6b615c;
       font-size: 15px;
     }
     .button {
@@ -51,32 +60,23 @@ import { StatusBar } from '@ng-native/device';
       margin-top: 8px;
       padding: 14px;
       border-radius: 10px;
-      background-color: #3b6ef5;
+      background-color: #9d3b2d;
     }
     .label {
       color: #ffffff;
       font-size: 16px;
       font-weight: 600;
     }
-    @media (prefers-color-scheme: dark) {
-      .screen {
-        background-color: #101014;
-      }
-      .title {
-        color: #ffffff;
-      }
-      .hint {
-        color: #8b8b96;
-      }
-    }
   `,
 })
 export class App {
-  protected readonly count = signal(0);
+  protected readonly auth = inject(AuthService);
 
   constructor() {
-    // Dark status bar icons in light mode and light ones in dark mode. Unclaimed, Android keeps
-    // light icons whatever the scheme.
     inject(StatusBar).set({ style: 'auto' });
+  }
+
+  protected async signOut(): Promise<void> {
+    await this.auth.signOut();
   }
 }
