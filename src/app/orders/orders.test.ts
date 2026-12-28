@@ -24,7 +24,8 @@ test('muestra cliente, estado, total y fecha', async () => {
   await render(Orders, { providers: [{ provide: OrdersService, useValue: service }] });
 
   expect(await screen.findByText('Ana Pérez')).toBeTruthy();
-  expect(screen.getByText('Enviado · 03/02/2026')).toBeTruthy();
+  expect(screen.getByText('Enviado')).toBeTruthy();
+  expect(screen.getByText('03/02/2026')).toBeTruthy();
   expect(screen.getByText('$25.00')).toBeTruthy();
 });
 

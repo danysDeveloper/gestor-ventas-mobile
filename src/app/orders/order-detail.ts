@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from '@ng-native/components';
+import { Pressable, ScrollView, Text, View } from '@ng-native/components';
 import { money } from '../core/models/product.model.ts';
 import {
   lineTotal,
@@ -10,11 +10,18 @@ import {
 import { ORDER_FLOW, ORDER_STATUS_LABELS, canTransition } from '../core/order-state.ts';
 import { OrdersService } from '../core/orders.service.ts';
 import { SyncService } from '../core/offline/sync.service.ts';
+import { LoadingState } from '../ui/loading-state.ts';
 
 /** Detalle de pedido: items, totales y los cambios de estado permitidos. */
 @Component({
   selector: 'app-order-detail',
-  imports: [ActivityIndicator, Pressable, ScrollView, Text, View],
+  imports: [
+    LoadingState,
+    Pressable,
+    ScrollView,
+    Text,
+    View,
+  ],
   template: `
     <view class="top">
       <pressable class="back" accessibilityRole="button" (press)="back.emit()">
@@ -26,7 +33,7 @@ import { SyncService } from '../core/offline/sync.service.ts';
     </view>
 
     @if (loading()) {
-      <activity-indicator class="spinner" />
+      <app-loading-state />
     } @else if (error()) {
       <view class="state">
         <text class="error">{{ error() }}</text>
@@ -116,9 +123,6 @@ import { SyncService } from '../core/offline/sync.service.ts';
     .offline {
       color: #b3352b;
       font-size: 13px;
-    }
-    .spinner {
-      margin-top: 24px;
     }
     .state {
       align-items: center;

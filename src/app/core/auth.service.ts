@@ -1,6 +1,14 @@
 import { Injectable, signal } from '@angular/core';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase.client.ts';
+import {
+  SIGN_IN_TIMEOUT_MS,
+  lockedMessage,
+  recordFailure,
+  remainingMs,
+  resetFailures,
+  withTimeout,
+} from './login-guard.ts';
 
 /** Mensajes exactos que muestra la pantalla de acceso. */
 export const LOGIN_ERRORS = {
@@ -28,15 +36,37 @@ export class AuthService {
   /**
    * Entra con correo y contraseña.
    * Devuelve `null` si entró, o el mensaje de error que debe verse.
+   *
+   * Después de 5 contraseñas incorrectas seguidas, no pregunta a Supabase
+   * durante 20 minutos. La espera máxima es `timeoutMs`.
    */
-  async signIn(email: string, password: string): Promise<string | null> {
+  async signIn(
+    email: string,
+    password: string,
+    timeoutMs = SIGN_IN_TIMEOUT_MS,
+  ): Promise<string | null> {
+    const blocked = await remainingMs();
+    if (blocked > 0) return lockedMessage(blocked);
+
+    let error: { status?: number; name?: string } | null;
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (!error) return null;
-      return isNetworkError(error) ? LOGIN_ERRORS.network : LOGIN_ERRORS.invalid;
+      const result = await withTimeout(
+        supabase.auth.signInWithPassword({ email, password }),
+        timeoutMs,
+      );
+      error = result.error;
     } catch {
       return LOGIN_ERRORS.network;
     }
+
+    if (!error) {
+      await resetFailures();
+      return null;
+    }
+    if (isNetworkError(error)) return LOGIN_ERRORS.network;
+
+    const nowBlocked = await recordFailure();
+    return nowBlocked > 0 ? lockedMessage(nowBlocked) : LOGIN_ERRORS.invalid;
   }
 
   async signOut(): Promise<void> {

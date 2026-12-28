@@ -1,6 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { cachedFile, cachedImage } from './image-cache.ts';
-import { mapProduct, type Product, type ProductRow } from './models/product.model.ts';
+import {
+  mapProduct,
+  toProductRow,
+  type Product,
+  type ProductInput,
+  type ProductRow,
+} from './models/product.model.ts';
 import { SqliteStore } from './offline/sqlite-store.ts';
 import { SyncService } from './offline/sync.service.ts';
 import { supabase } from './supabase.client.ts';
@@ -53,6 +59,33 @@ export class CatalogService {
     ]);
 
     return { product, supplierName, channelNames, imageUrls };
+  }
+
+  /**
+   * Crea un producto en Supabase con sus canales y lo copia a SQLite.
+   * El SKU lo genera la base de datos.
+   */
+  async create(input: ProductInput): Promise<Product> {
+    const { data, error } = await supabase
+      .from('products')
+      .insert(toProductRow(input))
+      .select('*')
+      .single();
+    if (error) throw error;
+
+    const row = data as ProductRow;
+    if (input.channelIds.length > 0) {
+      const { error: channelsError } = await supabase.from('product_channels').insert(
+        input.channelIds.map((channelId) => ({
+          product_id: row.id,
+          channel_id: channelId,
+        })),
+      );
+      if (channelsError) throw channelsError;
+    }
+
+    await this.local.putProducts([row]);
+    return mapProduct(row, input.channelIds);
   }
 
   /** URLs usables para mostrar imágenes: primero la copia local. */

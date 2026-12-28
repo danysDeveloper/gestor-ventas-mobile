@@ -6,8 +6,21 @@ Lee y escribe en la misma base Supabase de la web.
 ## Qué hace
 
 - Acceso con correo y contraseña. La sesión queda guardada en el teléfono.
-- Catálogo: lista de productos y detalle con precio, comisión, proveedor, canales y foto.
-- Pedidos: lista, detalle con ítems y cambio de estado (solo los cambios válidos).
+  Tras 5 contraseñas incorrectas seguidas, el acceso se bloquea 20 minutos.
+- Inicio: ventas, pedidos y comisiones del mes, stock bajo y últimos pedidos.
+- Catálogo: lista con buscador y filtros, y detalle con precio, comisión, proveedor,
+  canales y foto.
+- Pedidos: lista con buscador y filtros por estado, detalle con ítems y cambio de estado
+  (solo los cambios válidos).
+- Mayoristas: ofertas con buscador y filtros, precios por escalón, empaque y comisión
+  (solo lectura).
+- Más: clientes (copia local), proveedores, canales, comisiones y finanzas (estos tres
+  solo con red), y estafadores. La cabecera vuelve a Más con «‹ Más».
+- Comisiones: pendiente y cobrado por moneda, filtro por estado. Solo lectura.
+- Finanzas: del mes en curso, cobrado, gastos, neto y movimientos, por moneda.
+  Solo lectura: la liquidación y los gastos se hacen en la web.
+- Estafadores: reportes con búsqueda por nombre, teléfono, dirección o quién reportó
+  (solo lectura). Son datos personales de terceros: no se crean ni se editan aquí.
 - Sin conexión: copia en SQLite de productos, pedidos, clientes e ítems. Los cambios de
   estado se guardan y se envían cuando vuelve la red.
 
@@ -72,17 +85,32 @@ Cambia `android.package` en `app.json` si publicas con otro identificador.
 
 ```
 src/app/
-  app.ts                     raíz: acceso, pestañas y detalle
+  app.ts                     raíz: acceso, 5 pestañas, Más y detalle
   auth/login.ts              pantalla de acceso
+  dashboard/dashboard.ts     Inicio: números del mes y avisos
+  directory/customers.ts     lista de clientes
+  directory/directory.ts     proveedores y canales
+  ui/                        tarjeta, pill, chips y estado vacío
   catalog/products.ts        lista de productos
   catalog/product-detail.ts  detalle de producto
   orders/orders.ts           lista de pedidos
   orders/order-detail.ts     detalle y cambio de estado
+  wholesale/offers.ts        lista de ofertas mayoristas
+  wholesale/offer-detail.ts  detalle de oferta
+  scammers/scammers.ts       reportes de estafadores con búsqueda
+  scammers/scammer-detail.ts detalle de reporte
   core/
     supabase.client.ts       cliente Supabase único
     auth.service.ts          sesión y errores de acceso
     catalog.service.ts       catálogo (lee de la réplica local)
     orders.service.ts        pedidos y cambio de estado
+    wholesale.service.ts     ofertas mayoristas (lectura)
+    wholesale-display.ts     textos de precios y comisiones
+    scammer.service.ts       reportes de estafadores (lectura)
+    dashboard.ts             resumen del Inicio (función pura)
+    dashboard.service.ts     resumen desde la réplica local
+    customers.service.ts     clientes (lectura)
+    directory.service.ts     proveedores y canales (lectura)
     order-state.ts           estados y transiciones válidas
     image-cache.ts           imágenes en la caché del teléfono
     offline/
@@ -107,5 +135,8 @@ src/app/
   la réplica (no hay marcas de borrado en la sincronización).
 - Sin red, el detalle no muestra el nombre del proveedor ni los canales: sus tablas
   no se copian al teléfono.
-- La sincronización usa la hora del teléfono como marca; un reloj muy adelantado
-  puede saltarse cambios.
+- La sincronización usa el `updated_at` más nuevo del servidor como marca, con
+  5 segundos de solape; un reloj muy adelantado puede saltarse cambios.
+- Estafadores y mayoristas son de solo lectura en la app. Se crean y editan en la web.
+- Sin red, el detalle de oferta no muestra el nombre del proveedor si cambió después
+  de la última sincronización.

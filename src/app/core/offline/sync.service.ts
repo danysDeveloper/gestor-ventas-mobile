@@ -2,6 +2,14 @@ import { Injectable, inject, signal } from '@angular/core';
 import NetInfo from '@react-native-community/netinfo';
 import type { CustomerRow, OrderItemRow, OrderRow } from '../models/order.model.ts';
 import type { ProductRow } from '../models/product.model.ts';
+import { mapScammer, type ScammerRow } from '../models/scammer.model.ts';
+import {
+  mapWholesaleOffer,
+  type WholesaleCommissionTierRow,
+  type WholesaleOffer,
+  type WholesaleOfferRow,
+  type WholesalePriceTierRow,
+} from '../models/wholesale.model.ts';
 import { supabase } from '../supabase.client.ts';
 import { SqliteStore } from './sqlite-store.ts';
 
@@ -69,14 +77,30 @@ export class SyncService {
 
     try {
       const since = (await this.local.lastSync()) ?? EPOCH;
-      const [products, orders, customers] = await Promise.all([
+      const [products, orders, customers, offers, scammers] = await Promise.all([
         supabase.from('products').select('*').is('deleted_at', null).gt('updated_at', since),
         supabase.from('orders').select('*').gt('updated_at', since),
         supabase.from('customers').select('*').gt('updated_at', since),
+        supabase
+          .from('wholesale_offers')
+          .select('*, supplier:suppliers(name)')
+          .is('deleted_at', null)
+          .gt('updated_at', since),
+        supabase.from('scammers').select('*').is('deleted_at', null).gt('updated_at', since),
       ]);
-      if (products.error || orders.error || customers.error) return false;
+      if (
+        products.error ||
+        orders.error ||
+        customers.error ||
+        offers.error ||
+        scammers.error
+      ) {
+        return false;
+      }
 
       const orderRows = (orders.data ?? []) as OrderRow[];
+      const offerRows = (offers.data ?? []) as unknown as WholesaleOfferRow[];
+
       const items = orderRows.length
         ? await supabase
             .from('order_items')
@@ -88,19 +112,47 @@ export class SyncService {
         : { data: [], error: null };
       if (items.error) return false;
 
+      let mappedOffers: WholesaleOffer[] = [];
+      if (offerRows.length > 0) {
+        const offerIds = offerRows.map((row) => row.id);
+        const [priceTiers, commissionTiers] = await Promise.all([
+          supabase.from('wholesale_price_tiers').select('*').in('offer_id', offerIds),
+          supabase.from('wholesale_commission_tiers').select('*').in('offer_id', offerIds),
+        ]);
+        if (priceTiers.error || commissionTiers.error) return false;
+
+        const priceRows = (priceTiers.data ?? []) as WholesalePriceTierRow[];
+        const commissionRows = (commissionTiers.data ?? []) as WholesaleCommissionTierRow[];
+        mappedOffers = offerRows.map((row) =>
+          mapWholesaleOffer(
+            row,
+            priceRows.filter((tier) => tier.offer_id === row.id),
+            commissionRows.filter((tier) => tier.offer_id === row.id),
+          ),
+        );
+      }
+
+      const scammerRows = (scammers.data ?? []) as ScammerRow[];
+
       await this.local.putProducts((products.data ?? []) as ProductRow[]);
       await this.local.putOrderItems((items.data ?? []) as OrderItemRow[]);
       await this.local.putCustomers((customers.data ?? []) as CustomerRow[]);
+      await this.local.putWholesaleOffers(mappedOffers);
+      await this.local.putScammers(scammerRows.map(mapScammer));
 
       const pendingIds = new Set(
         (await this.local.pendingMutations()).map((mutation) => mutation.data.orderId),
       );
       await this.local.putOrders(orderRows.filter((row) => !pendingIds.has(row.id)));
-      await this.local.setLastSync(this.watermark([
-        ...(products.data ?? []),
-        ...orderRows,
-        ...(customers.data ?? []),
-      ]));
+      await this.local.setLastSync(
+        this.watermark([
+          ...(products.data ?? []),
+          ...orderRows,
+          ...(customers.data ?? []),
+          ...offerRows,
+          ...scammerRows,
+        ]),
+      );
 
       this.online.set(true);
       return true;

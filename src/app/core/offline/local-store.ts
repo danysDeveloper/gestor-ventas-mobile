@@ -1,5 +1,7 @@
 import type { CustomerRow, OrderItemRow, OrderRow, OrderStatus } from '../models/order.model.ts';
 import type { ProductRow } from '../models/product.model.ts';
+import type { Scammer } from '../models/scammer.model.ts';
+import type { WholesaleOffer } from '../models/wholesale.model.ts';
 
 /** Cambio hecho sin red, pendiente de enviar a Supabase. */
 export interface PendingMutation {
@@ -30,6 +32,13 @@ export interface LocalStore {
 
   putCustomers(rows: CustomerRow[]): Promise<void>;
   getCustomers(): Promise<CustomerRow[]>;
+
+  putWholesaleOffers(rows: WholesaleOffer[]): Promise<void>;
+  getWholesaleOffers(): Promise<WholesaleOffer[]>;
+  getWholesaleOffer(id: string): Promise<WholesaleOffer | null>;
+
+  putScammers(rows: Scammer[]): Promise<void>;
+  getScammers(): Promise<Scammer[]>;
 
   enqueue(
     kind: PendingMutation['kind'],

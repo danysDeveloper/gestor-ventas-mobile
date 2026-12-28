@@ -1,6 +1,6 @@
 /**
  * Modelo de producto y mapeo puro snake_case (Postgres) ↔ camelCase (app).
- * Copia reducida de la web: la app móvil solo lee.
+ * La app móvil lee la réplica local y crea productos en Supabase.
  */
 
 export type ProductStatus = 'draft' | 'published' | 'paused';
@@ -47,6 +47,48 @@ export interface ProductRow {
   status: ProductStatus;
   created_at: string;
   updated_at: string;
+}
+
+/** Datos que pide el formulario de alta. */
+export interface ProductInput {
+  name: string;
+  description?: string;
+  price: number;
+  supplierId?: string;
+  supplierCost?: number;
+  commissionType: CommissionType;
+  commissionValue: number;
+  stock?: number;
+  status: ProductStatus;
+  channelIds: string[];
+}
+
+/** Fila que se inserta en `products`. El SKU y las imágenes los pone la base. */
+export interface ProductWriteRow {
+  name: string;
+  description: string | null;
+  price: number;
+  supplier_id: string | null;
+  supplier_cost: number | null;
+  commission_type: CommissionType;
+  commission_value: number;
+  stock: number | null;
+  status: ProductStatus;
+}
+
+/** Convierte la entrada del formulario en la fila de Postgres. Función pura. */
+export function toProductRow(input: ProductInput): ProductWriteRow {
+  return {
+    name: input.name.trim(),
+    description: input.description?.trim() || null,
+    price: input.price,
+    supplier_id: input.supplierId ?? null,
+    supplier_cost: input.supplierCost ?? null,
+    commission_type: input.commissionType,
+    commission_value: input.commissionValue,
+    stock: input.stock ?? null,
+    status: input.status,
+  };
 }
 
 function orUndefined(value: string | null): string | undefined {

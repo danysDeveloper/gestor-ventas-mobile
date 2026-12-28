@@ -2,10 +2,12 @@ import { Injectable } from '@angular/core';
 import * as SQLite from 'expo-sqlite';
 import type { CustomerRow, OrderItemRow, OrderRow, OrderStatus } from '../models/order.model.ts';
 import type { ProductRow } from '../models/product.model.ts';
+import type { Scammer } from '../models/scammer.model.ts';
+import type { WholesaleOffer } from '../models/wholesale.model.ts';
 import type { LocalStore, PendingMutation } from './local-store.ts';
 
 /** Nombres de tabla válidos: se usan en SQL, nunca vienen de fuera. */
-type Table = 'products' | 'orders' | 'order_items' | 'customers';
+type Table = 'products' | 'orders' | 'order_items' | 'customers' | 'wholesale_offers' | 'scammers';
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -28,6 +30,12 @@ CREATE TABLE IF NOT EXISTS mutations (
   data TEXT NOT NULL,
   created_at TEXT NOT NULL,
   tries INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS wholesale_offers (
+  id TEXT PRIMARY KEY, updated_at TEXT NOT NULL, data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS scammers (
+  id TEXT PRIMARY KEY, updated_at TEXT NOT NULL, data TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY, value TEXT NOT NULL
@@ -125,6 +133,30 @@ export class SqliteStore implements LocalStore {
 
   async getCustomers(): Promise<CustomerRow[]> {
     return this.readAll<CustomerRow>('customers');
+  }
+
+  putWholesaleOffers(rows: WholesaleOffer[]): Promise<void> {
+    return this.upsert('wholesale_offers', rows);
+  }
+
+  async getWholesaleOffers(): Promise<WholesaleOffer[]> {
+    return this.readAll<WholesaleOffer>('wholesale_offers');
+  }
+
+  async getWholesaleOffer(id: string): Promise<WholesaleOffer | null> {
+    const raw = await this.get<{ data: string }>(
+      'SELECT data FROM wholesale_offers WHERE id = ?',
+      id,
+    );
+    return raw ? (JSON.parse(raw.data) as WholesaleOffer) : null;
+  }
+
+  putScammers(rows: Scammer[]): Promise<void> {
+    return this.upsert('scammers', rows);
+  }
+
+  async getScammers(): Promise<Scammer[]> {
+    return this.readAll<Scammer>('scammers');
   }
 
   async enqueue(

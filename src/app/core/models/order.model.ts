@@ -1,7 +1,9 @@
 /**
  * Modelo de pedido e items, y mapeo puro snake_case (Postgres) ↔ camelCase.
- * Copia reducida de la web: la app móvil solo lee pedidos y cambia su estado.
+ * La app móvil crea pedidos, cambia su estado y los lee de la réplica local.
  */
+import { roundMoney } from '../currency.ts';
+import type { CommissionType } from './product.model.ts';
 
 export type OrderStatus =
   | 'pending'
@@ -68,6 +70,72 @@ export interface OrderItemRow {
   quantity: number;
   commission_amount: number | string;
   created_at: string;
+}
+
+/** Un ítem que se va a crear: producto, precio, cantidad y su comisión. */
+export interface OrderItemInput {
+  productId?: string;
+  productName: string;
+  unitPrice: number;
+  quantity: number;
+  commissionType: CommissionType;
+  commissionValue: number;
+}
+
+/** Datos que pide el formulario de alta de pedido. */
+export interface OrderInput {
+  customerId?: string;
+  customerName: string;
+  customerPhone?: string;
+  channelId?: string;
+  notes?: string;
+  items: OrderItemInput[];
+}
+
+/** Fila que se inserta en `orders`. */
+export interface OrderWriteRow {
+  customer_id: string | null;
+  customer_name: string;
+  customer_phone: string | null;
+  channel_id: string | null;
+  notes: string | null;
+  status: OrderStatus;
+  subtotal: number;
+  commission_total: number;
+  total: number;
+}
+
+/** Fila que se inserta en `order_items`. */
+export interface OrderItemWriteRow {
+  order_id: string;
+  product_id: string | null;
+  product_name: string;
+  unit_price: number;
+  quantity: number;
+  commission_amount: number;
+}
+
+export interface OrderTotals {
+  subtotal: number;
+  /** Comisión de vendedor: informativa, no se suma al total. */
+  commissionTotal: number;
+  /** El cliente paga el precio público. */
+  total: number;
+}
+
+/** Suma las líneas ya con su comisión calculada. Función pura. */
+export function computeOrderTotals(
+  lines: readonly { unitPrice: number; quantity: number; commissionAmount: number }[],
+): OrderTotals {
+  let subtotal = 0;
+  let commissionTotal = 0;
+  for (const line of lines) {
+    subtotal += line.unitPrice * line.quantity;
+    commissionTotal += line.commissionAmount;
+  }
+  subtotal = roundMoney(subtotal);
+  commissionTotal = roundMoney(commissionTotal);
+  return { subtotal, commissionTotal, total: subtotal };
 }
 
 /** Fila cruda de `customers` (réplica offline). */

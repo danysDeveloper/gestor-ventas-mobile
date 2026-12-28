@@ -38,6 +38,11 @@ function localStub(queue: PendingMutation[]): LocalStore {
     getOrderItems: vi.fn(async () => []),
     putCustomers: vi.fn(async () => undefined),
     getCustomers: vi.fn(async () => []),
+    putWholesaleOffers: vi.fn(async () => undefined),
+    getWholesaleOffers: vi.fn(async () => []),
+    getWholesaleOffer: vi.fn(async () => null),
+    putScammers: vi.fn(async () => undefined),
+    getScammers: vi.fn(async () => []),
     enqueue: vi.fn(async () => undefined),
     pendingMutations: vi.fn(async () => [...store]),
     removeMutation: vi.fn(async (id: number) => {

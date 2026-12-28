@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -9,11 +8,19 @@ import {
 } from '@ng-native/components';
 import { CatalogService, type ProductDetail as Detail } from '../core/catalog.service.ts';
 import { STATUS_LABELS, commissionLabel, money } from '../core/models/product.model.ts';
+import { LoadingState } from '../ui/loading-state.ts';
 
 /** Detalle de un producto: datos, precio, proveedor, canales y foto. */
 @Component({
   selector: 'app-product-detail',
-  imports: [ActivityIndicator, Image, Pressable, ScrollView, Text, View],
+  imports: [
+    Image,
+    LoadingState,
+    Pressable,
+    ScrollView,
+    Text,
+    View,
+  ],
   template: `
     <view class="top">
       <pressable class="back" accessibilityRole="button" (press)="back.emit()">
@@ -22,7 +29,7 @@ import { STATUS_LABELS, commissionLabel, money } from '../core/models/product.mo
     </view>
 
     @if (loading()) {
-      <activity-indicator class="spinner" />
+      <app-loading-state />
     } @else if (error()) {
       <view class="state">
         <text class="error">{{ error() }}</text>
@@ -92,9 +99,6 @@ import { STATUS_LABELS, commissionLabel, money } from '../core/models/product.mo
       color: #9d3b2d;
       font-size: 15px;
       font-weight: 600;
-    }
-    .spinner {
-      margin-top: 24px;
     }
     .state {
       align-items: center;
