@@ -21,7 +21,7 @@
         "ACCESS_NETWORK_STATE"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#9D3B2D",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -32,11 +32,15 @@
     "extra": {
       "router": {
         "root": "src/app"
+      },
+      "eas": {
+        "projectId": "5f8ad5c1-95bf-453d-a2eb-0bae726e56ae"
       }
     },
     "plugins": [
-      "@ng-native/metro",
+      "@ng-native/metro/app.plugin.cjs",
       "expo-sqlite"
-    ]
+    ],
+    "owner": "danysdeveloper"
   }
 }
