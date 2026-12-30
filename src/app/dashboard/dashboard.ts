@@ -283,10 +283,21 @@ export class Dashboard implements OnInit {
   protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    // Primero la copia local: el resumen aparece al momento, sin esperar red.
+    try {
+      const cached = await this.service.cached();
+      if (cached) {
+        this.summary.set(cached);
+        this.loading.set(false);
+      }
+    } catch {
+      // Sin copia local: se intenta con la red.
+    }
+    // Después se sincroniza en segundo plano y se refresca lo que cambió.
     try {
       this.summary.set(await this.service.load());
     } catch {
-      this.error.set('No se pudo cargar el resumen');
+      if (!this.summary()) this.error.set('No se pudo cargar el resumen');
     } finally {
       this.loading.set(false);
     }

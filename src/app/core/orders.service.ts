@@ -26,26 +26,34 @@ export class OrdersService {
   private readonly local = inject(SqliteStore);
   private readonly sync = inject(SyncService);
 
-  async list(): Promise<Order[]> {
-    const online = await this.sync.syncAll();
+  /** Pedidos de la copia local, sin tocar la red. */
+  async cached(): Promise<Order[]> {
     const rows = await this.local.getOrders();
-    if (rows.length === 0 && !online) throw new Error('offline');
-
-    return rows
-      .map(mapOrder)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return rows.map(mapOrder).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  async get(id: string): Promise<OrderWithItems | null> {
+  async list(): Promise<Order[]> {
     const online = await this.sync.syncAll();
+    const orders = await this.cached();
+    if (orders.length === 0 && !online) throw new Error('offline');
+    return orders;
+  }
+
+  /** Pedido e ítems de la copia local, sin tocar la red. */
+  async cachedGet(id: string): Promise<OrderWithItems | null> {
     const [row, items] = await Promise.all([
       this.local.getOrder(id),
       this.local.getOrderItems(id),
     ]);
-    if (!row && !online) throw new Error('offline');
     if (!row) return null;
-
     return { ...mapOrder(row), items: items.map(mapOrderItem) };
+  }
+
+  async get(id: string): Promise<OrderWithItems | null> {
+    const online = await this.sync.syncAll();
+    const order = await this.cachedGet(id);
+    if (!order && !online) throw new Error('offline');
+    return order;
   }
 
   /**

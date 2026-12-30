@@ -11,8 +11,8 @@ Fabric): renderiza componentes nativos reales de Android e iOS, sin DOM, sin JSX
 | Dato | Valor |
 | --- | --- |
 | Plataformas | Android e iOS (Expo SDK 58, React Native 0.88) |
-| Paquete Android | `com.gestorventas.app` (versionCode `5`) |
-| Versión | `1.1.3` |
+| Paquete Android | `com.gestorventas.app` (versionCode `6`) |
+| Versión | `1.1.4` |
 | Backend | Supabase (PostgreSQL + Auth + RLS), compartido con la web |
 | Repositorio | <https://github.com/danysDeveloper/gestor-ventas-mobile> |
 | Proyecto EAS | `@danysdeveloper/gestor-ventas-mobile` |
@@ -328,7 +328,7 @@ más rápidas.
 
 ## Tests y verificación
 
-- **Suite en Node:** `npm test` ejecuta **38 archivos / 171 tests** con Vitest (proyecto `node`),
+- **Suite en Node:** `npm test` ejecuta **38 archivos / 172 tests** con Vitest (proyecto `node`),
   usando `@ng-native/testing` sobre una capa nativa falsa. Cubre lógica de dominio (comisiones,
   monedas, estados de pedido, resumen del Inicio, finanzas), servicios con Supabase simulado, la
   réplica local, la cola de sincronización y pantallas de la app.
@@ -338,7 +338,7 @@ más rápidas.
 - **Configuración Expo:** `npx expo config --type introspect` resuelve la configuración de la app y
   sus plugins.
 
-Última verificación registrada (2026-12-30): `npm test` → 38 archivos / 171 tests PASS;
+Última verificación registrada (2026-12-30): `npm test` → 38 archivos / 172 tests PASS;
 `npm run typecheck` → exit 0. Los vales, su diálogo y el selector inline no se revisaron
 visualmente en un teléfono.
 
@@ -535,7 +535,7 @@ El APK queda en `android/app/build/outputs/apk/release/app-release.apk`.
   | `fase-4-app-movil` | Fase 4 (`5a9cac8`) |
   | `fase-5-mayoristas-estafadores` | Código completo fases 5–7 + icono (`bc89d58`) |
 
-- **Verificación:** 38 archivos / 171 tests PASS, `npm run typecheck` sin errores. Alta de pedido
+- **Verificación:** 38 archivos / 172 tests PASS, `npm run typecheck` sin errores. Alta de pedido
   con selector simple de cliente (con «Crear cliente» en el momento), selector múltiple de productos
   inline con filtro por proveedor, vales de proveedor editables y envío por WhatsApp al crear el
   pedido.

@@ -195,10 +195,21 @@ export class Scammers implements OnInit {
   protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    // Primero la copia local: la lista aparece al momento, sin esperar red.
+    try {
+      const cached = await this.service.cached();
+      if (cached.length > 0) {
+        this.reports.set(cached);
+        this.loading.set(false);
+      }
+    } catch {
+      // Sin copia local: se intenta con la red.
+    }
+    // Después se sincroniza en segundo plano y se refresca lo que cambió.
     try {
       this.reports.set(await this.service.list());
     } catch {
-      this.error.set('Sin conexión y sin copia en el teléfono');
+      if (this.reports().length === 0) this.error.set('Sin conexión y sin copia en el teléfono');
     } finally {
       this.loading.set(false);
     }

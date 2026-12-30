@@ -230,10 +230,21 @@ export class Orders implements OnInit {
   protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    // Primero la copia local: la lista aparece al momento, sin esperar red.
+    try {
+      const cached = await this.ordersService.cached();
+      if (cached.length > 0) {
+        this.orders.set(cached);
+        this.loading.set(false);
+      }
+    } catch {
+      // Sin copia local: se intenta con la red.
+    }
+    // Después se sincroniza en segundo plano y se refresca lo que cambió.
     try {
       this.orders.set(await this.ordersService.list());
     } catch {
-      this.error.set('Sin conexión y sin copia en el teléfono');
+      if (this.orders().length === 0) this.error.set('Sin conexión y sin copia en el teléfono');
     } finally {
       this.loading.set(false);
     }

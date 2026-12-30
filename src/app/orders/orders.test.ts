@@ -42,3 +42,18 @@ test('muestra el error de carga', async () => {
 
   expect(await screen.findByText('No se pudieron cargar los pedidos')).toBeTruthy();
 });
+
+test('muestra la copia local al momento sin esperar a la red', async () => {
+  let resolveList!: (orders: ReturnType<typeof mapOrder>[]) => void;
+  const list = vi.fn(
+    () =>
+      new Promise<ReturnType<typeof mapOrder>[]>((resolve) => {
+        resolveList = resolve;
+      }),
+  );
+  const service = { cached: vi.fn(async () => [mapOrder(row)]), list };
+  await render(Orders, { providers: [{ provide: OrdersService, useValue: service }] });
+
+  expect(await screen.findByText('Ana Pérez')).toBeTruthy();
+  resolveList([]);
+});

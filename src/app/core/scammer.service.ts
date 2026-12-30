@@ -27,22 +27,32 @@ export class ScammerService {
   private readonly local = inject(SqliteStore);
   private readonly sync = inject(SyncService);
 
-  /** Reportes no eliminados, del más reciente al más antiguo. */
-  async list(): Promise<Scammer[]> {
-    const online = await this.sync.syncAll();
+  /** Reportes de la copia local, sin tocar la red. */
+  async cached(): Promise<Scammer[]> {
     const rows = await this.local.getScammers();
-    if (rows.length === 0 && !online) throw new Error('offline');
-
     return rows.sort(
       (a, b) =>
         b.reportedAt.localeCompare(a.reportedAt) || b.createdAt.localeCompare(a.createdAt),
     );
   }
 
+  /** Reportes no eliminados, del más reciente al más antiguo. */
+  async list(): Promise<Scammer[]> {
+    const online = await this.sync.syncAll();
+    const reports = await this.cached();
+    if (reports.length === 0 && !online) throw new Error('offline');
+    return reports;
+  }
+
+  /** Reporte de la copia local, sin tocar la red. */
+  async cachedGet(id: string): Promise<Scammer | null> {
+    const rows = await this.local.getScammers();
+    return rows.find((row) => row.id === id) ?? null;
+  }
+
   async get(id: string): Promise<Scammer | null> {
     const online = await this.sync.syncAll();
-    const rows = await this.local.getScammers();
-    const report = rows.find((row) => row.id === id) ?? null;
+    const report = await this.cachedGet(id);
     if (!report && !online) throw new Error('offline');
     return report;
   }

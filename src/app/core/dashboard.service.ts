@@ -11,23 +11,52 @@ export class DashboardService {
   private readonly local = inject(SqliteStore);
   private readonly sync = inject(SyncService);
 
+  /** Resumen de la copia local, o null si todavía no hay datos. */
+  async cached(): Promise<DashboardSummary | null> {
+    const rows = await this.readLocal();
+    const empty =
+      rows.orderRows.length === 0 &&
+      rows.productRows.length === 0 &&
+      rows.offers.length === 0 &&
+      rows.scammers.length === 0;
+    return empty ? null : this.toSummary(rows);
+  }
+
   async load(): Promise<DashboardSummary> {
     const online = await this.sync.syncAll();
-    const [productRows, orderRows, offers, scammers] = await Promise.all([
+    const rows = await this.readLocal();
+    if (rows.orderRows.length === 0 && rows.productRows.length === 0 && !online) {
+      throw new Error('offline');
+    }
+
+    return this.toSummary(rows);
+  }
+
+  private readLocal() {
+    return Promise.all([
       this.local.getProducts(),
       this.local.getOrders(),
       this.local.getWholesaleOffers(),
       this.local.getScammers(),
-    ]);
-    if (orderRows.length === 0 && productRows.length === 0 && !online) {
-      throw new Error('offline');
-    }
-
-    return summarize(
-      orderRows.map(mapOrder),
-      productRows.map((row) => mapProduct(row)),
+    ]).then(([productRows, orderRows, offers, scammers]) => ({
+      productRows,
+      orderRows,
       offers,
       scammers,
+    }));
+  }
+
+  private toSummary(rows: {
+    productRows: Awaited<ReturnType<SqliteStore['getProducts']>>;
+    orderRows: Awaited<ReturnType<SqliteStore['getOrders']>>;
+    offers: Awaited<ReturnType<SqliteStore['getWholesaleOffers']>>;
+    scammers: Awaited<ReturnType<SqliteStore['getScammers']>>;
+  }): DashboardSummary {
+    return summarize(
+      rows.orderRows.map(mapOrder),
+      rows.productRows.map((row) => mapProduct(row)),
+      rows.offers,
+      rows.scammers,
     );
   }
 }

@@ -284,10 +284,21 @@ export class ProductDetail implements OnInit {
   protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    // Primero la copia local: el producto aparece al momento, sin esperar red.
+    try {
+      const cached = await this.catalog.cachedGet(this.productId());
+      if (cached) {
+        this.detail.set(cached);
+        this.loading.set(false);
+      }
+    } catch {
+      // Sin copia local: se intenta con la red.
+    }
+    // Después se sincroniza en segundo plano y se refresca lo que cambió.
     try {
       this.detail.set(await this.catalog.get(this.productId()));
     } catch {
-      this.error.set('No se pudo cargar el producto');
+      if (!this.detail()) this.error.set('No se pudo cargar el producto');
     } finally {
       this.loading.set(false);
     }

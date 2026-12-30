@@ -228,6 +228,17 @@ export class OfferDetail implements OnInit {
   protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    // Primero la copia local: la oferta aparece al momento, sin esperar red.
+    try {
+      const cached = await this.wholesale.cachedGet(this.offerId());
+      if (cached) {
+        this.offer.set(cached);
+        this.loading.set(false);
+      }
+    } catch {
+      // Sin copia local: se intenta con la red.
+    }
+    // Después se sincroniza en segundo plano y se refresca lo que cambió.
     try {
       const offer = await this.wholesale.get(this.offerId());
       this.offer.set(offer);
@@ -237,7 +248,7 @@ export class OfferDetail implements OnInit {
         this.photo.set(urls[0] ?? null);
       }
     } catch {
-      this.error.set('No se pudo cargar la oferta');
+      if (!this.offer()) this.error.set('No se pudo cargar la oferta');
     } finally {
       this.loading.set(false);
     }

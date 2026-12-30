@@ -51,6 +51,13 @@ export class CatalogService {
     return products;
   }
 
+  /** Producto de la copia local, sin tocar la red (sin proveedor ni imágenes). */
+  async cachedGet(id: string): Promise<ProductDetail | null> {
+    const row = await this.local.getProduct(id);
+    if (!row) return null;
+    return { product: mapProduct(row), supplierName: null, channelNames: [], imageUrls: [] };
+  }
+
   /** Producto con proveedor, canales e imágenes. */
   async get(id: string): Promise<ProductDetail | null> {
     const online = await this.sync.syncAll();
