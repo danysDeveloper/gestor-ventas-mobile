@@ -20,7 +20,7 @@ import { Text, TextInput, View, type KeyboardType } from '@ng-native/components'
         [placeholder]="placeholder() ?? ''"
         [keyboardType]="keyboardType()"
         [multiline]="multiline()"
-        [numberOfLines]="multiline() ? 3 : undefined"
+        [numberOfLines]="multiline() ? lines() : undefined"
         autoCapitalize="none"
         [value]="value()"
         (changeText)="changed.emit($event)"
@@ -72,6 +72,8 @@ export class FormField {
   readonly placeholder = input<string | undefined>(undefined);
   readonly keyboardType = input<KeyboardType | undefined>(undefined);
   readonly multiline = input(false);
+  /** Filas visibles cuando es multilínea. */
+  readonly lines = input(3);
   readonly required = input(false);
   readonly hint = input<string | undefined>(undefined);
   readonly testID = input<string | undefined>(undefined);

@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { Text } from '@ng-native/components';
 
-export type PillTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
+export type PillTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
 
 /** Etiqueta corta de estado. El color nunca va solo: siempre lleva texto. */
 @Component({
@@ -25,16 +25,20 @@ export type PillTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
       color: #9d3b2d;
     }
     .success {
-      background-color: #e3efe7;
-      color: #2f6f4f;
+      background-color: #ddf4e1;
+      color: #21763c;
     }
     .warning {
       background-color: #f7ecda;
       color: #a8681c;
     }
     .danger {
-      background-color: #f7e3e0;
-      color: #b3352b;
+      background-color: #ffe6e3;
+      color: #be2323;
+    }
+    .info {
+      background-color: #deefff;
+      color: #1a609e;
     }
   `,
 })

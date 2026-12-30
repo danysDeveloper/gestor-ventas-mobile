@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
 import * as SQLite from 'expo-sqlite';
 import type { CustomerRow, OrderItemRow, OrderRow, OrderStatus } from '../models/order.model.ts';
-import type { ProductRow } from '../models/product.model.ts';
+import type { ProductRow, ProductStatus } from '../models/product.model.ts';
 import type { Scammer } from '../models/scammer.model.ts';
 import type { WholesaleOffer } from '../models/wholesale.model.ts';
-import type { LocalStore, PendingMutation } from './local-store.ts';
+import type { LocalStore, PendingMutation, PendingMutationInput } from './local-store.ts';
 
 /** Nombres de tabla válidos: se usan en SQL, nunca vienen de fuera. */
 type Table = 'products' | 'orders' | 'order_items' | 'customers' | 'wholesale_offers' | 'scammers';
@@ -80,6 +80,16 @@ export class SqliteStore implements LocalStore {
   async getProduct(id: string): Promise<ProductRow | null> {
     const raw = await this.get<{ data: string }>('SELECT data FROM products WHERE id = ?', id);
     return raw ? (JSON.parse(raw.data) as ProductRow) : null;
+  }
+
+  async updateProductStatus(
+    id: string,
+    status: ProductStatus,
+    updatedAt: string,
+  ): Promise<void> {
+    const row = await this.getProduct(id);
+    if (!row) return;
+    await this.upsert('products', [{ ...row, status, updated_at: updatedAt }]);
   }
 
   putOrders(rows: OrderRow[]): Promise<void> {
@@ -159,15 +169,11 @@ export class SqliteStore implements LocalStore {
     return this.readAll<Scammer>('scammers');
   }
 
-  async enqueue(
-    kind: PendingMutation['kind'],
-    data: PendingMutation['data'],
-    createdAt: string,
-  ): Promise<void> {
+  async enqueue(input: PendingMutationInput, createdAt: string): Promise<void> {
     await this.run(
       'INSERT INTO mutations (kind, data, created_at, tries) VALUES (?, ?, ?, 0)',
-      kind,
-      JSON.stringify(data),
+      input.kind,
+      JSON.stringify(input.data),
       createdAt,
     );
   }
@@ -181,13 +187,19 @@ export class SqliteStore implements LocalStore {
       tries: number;
     }>('SELECT id, kind, data, created_at, tries FROM mutations ORDER BY id');
 
-    return rows.map((row) => ({
-      id: row.id,
-      kind: 'order_status',
-      data: JSON.parse(row.data) as PendingMutation['data'],
-      createdAt: row.created_at,
-      tries: row.tries,
-    }));
+    const mutations: PendingMutation[] = [];
+    for (const row of rows) {
+      // Un tipo desconocido (de otra versión) no se envía.
+      if (row.kind !== 'order_status' && row.kind !== 'product_status') continue;
+      mutations.push({
+        id: row.id,
+        kind: row.kind,
+        data: JSON.parse(row.data) as PendingMutation['data'],
+        createdAt: row.created_at,
+        tries: row.tries,
+      } as PendingMutation);
+    }
+    return mutations;
   }
 
   async removeMutation(id: number): Promise<void> {

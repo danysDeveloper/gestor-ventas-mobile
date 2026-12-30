@@ -19,8 +19,13 @@ import { DirectoryForm } from './directory-form.ts';
     View,
   ],
   template: `
-    @if (creating()) {
-      <app-directory-form [kind]="kind()" (saved)="closeForm()" (cancel)="closeForm()" />
+    @if (showForm()) {
+      <app-directory-form
+        [kind]="kind()"
+        [entry]="editing()"
+        (saved)="closeForm()"
+        (cancel)="closeForm()"
+      />
     } @else {
     <view class="head">
       <text-input
@@ -36,7 +41,7 @@ import { DirectoryForm } from './directory-form.ts';
         class="add"
         accessibilityRole="button"
         testID="new-directory"
-        (press)="creating.set(true)"
+        (press)="openCreate()"
       >
         <text class="add-label">+ Nuevo</text>
       </pressable>
@@ -61,15 +66,33 @@ import { DirectoryForm } from './directory-form.ts';
       <scroll-view class="scroll">
         <view class="list">
           @for (entry of filtered(); track entry.id) {
-            <view class="row">
-              <view class="avatar">
-                <text class="avatar-text">{{ initial(entry.name) }}</text>
+            @if (kind() === 'suppliers') {
+              <pressable
+                class="row"
+                accessibilityRole="button"
+                [testID]="'directory-row-' + entry.id"
+                (press)="openEdit(entry)"
+              >
+                <view class="avatar">
+                  <text class="avatar-text">{{ initial(entry.name) }}</text>
+                </view>
+                <view class="row-text">
+                  <text class="name">{{ entry.name }}</text>
+                  <text class="meta">{{ detail(entry) }}</text>
+                </view>
+                <text class="chevron">›</text>
+              </pressable>
+            } @else {
+              <view class="row">
+                <view class="avatar">
+                  <text class="avatar-text">{{ initial(entry.name) }}</text>
+                </view>
+                <view class="row-text">
+                  <text class="name">{{ entry.name }}</text>
+                  <text class="meta">{{ entry.detail ?? 'Sin detalle' }}</text>
+                </view>
               </view>
-              <view class="row-text">
-                <text class="name">{{ entry.name }}</text>
-                <text class="meta">{{ entry.detail ?? 'Sin detalle' }}</text>
-              </view>
-            </view>
+            }
           }
         </view>
       </scroll-view>
@@ -149,6 +172,10 @@ import { DirectoryForm } from './directory-form.ts';
       color: #6b615c;
       font-size: 12px;
     }
+    .chevron {
+      color: #b7a99d;
+      font-size: 18px;
+    }
   `,
 })
 export class Directory implements OnInit {
@@ -157,7 +184,10 @@ export class Directory implements OnInit {
   readonly kind = input.required<DirectoryKind>();
 
   protected readonly entries = signal<DirectoryEntry[]>([]);
+  /** Proveedor en edición; null = alta o lista. */
+  protected readonly editing = signal<DirectoryEntry | null>(null);
   protected readonly creating = signal(false);
+  protected readonly showForm = computed(() => this.creating() || this.editing() !== null);
   protected readonly query = signal('');
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -192,9 +222,28 @@ export class Directory implements OnInit {
     }
   }
 
-  /** Cierra el formulario y recarga la lista con la fila nueva. */
+  protected openCreate(): void {
+    this.editing.set(null);
+    this.creating.set(true);
+  }
+
+  protected openEdit(entry: DirectoryEntry): void {
+    if (this.kind() !== 'suppliers') return;
+    this.creating.set(false);
+    this.editing.set(entry);
+  }
+
+  protected detail(entry: DirectoryEntry): string {
+    const vales = entry.vales?.length ?? 0;
+    const base = entry.detail ?? 'Sin detalle';
+    if (vales === 0) return base;
+    return `${base} · ${vales} ${vales === 1 ? 'vale' : 'vales'}`;
+  }
+
+  /** Cierra el formulario y recarga la lista con los cambios. */
   protected closeForm(): void {
     this.creating.set(false);
+    this.editing.set(null);
     void this.load();
   }
 

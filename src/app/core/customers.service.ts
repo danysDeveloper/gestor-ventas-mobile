@@ -18,12 +18,17 @@ export class CustomersService {
   private readonly local = inject(SqliteStore);
   private readonly sync = inject(SyncService);
 
+  /** Clientes de la copia local, sin tocar la red. */
+  async cached(): Promise<CustomerRow[]> {
+    const rows = await this.local.getCustomers();
+    return [...rows].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
   async list(): Promise<CustomerRow[]> {
     const online = await this.sync.syncAll();
-    const rows = await this.local.getCustomers();
-    if (rows.length === 0 && !online) throw new Error('offline');
-
-    return [...rows].sort((a, b) => a.name.localeCompare(b.name));
+    const customers = await this.cached();
+    if (customers.length === 0 && !online) throw new Error('offline');
+    return customers;
   }
 
   /** Crea el cliente en Supabase y lo copia a SQLite. Necesita red. */

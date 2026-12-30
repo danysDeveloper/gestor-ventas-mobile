@@ -1,6 +1,7 @@
 import { Component, inject, output, signal } from '@angular/core';
 import { ScrollView, Text, View } from '@ng-native/components';
 import { CustomersService } from '../core/customers.service.ts';
+import type { CustomerRow } from '../core/models/order.model.ts';
 import { SyncService } from '../core/offline/sync.service.ts';
 import { FormActions } from '../ui/form-actions.ts';
 import { FormField } from '../ui/form-field.ts';
@@ -85,7 +86,7 @@ export class CustomerForm {
   private readonly customers = inject(CustomersService);
   private readonly sync = inject(SyncService);
 
-  readonly saved = output<void>();
+  readonly saved = output<CustomerRow>();
   readonly cancel = output<void>();
 
   protected readonly name = signal('');
@@ -112,14 +113,14 @@ export class CustomerForm {
 
     this.busy.set(true);
     try {
-      await this.customers.create({
+      const created = await this.customers.create({
         name,
         phone: this.phone().trim() || undefined,
         email: this.email().trim() || undefined,
         address: this.address().trim() || undefined,
         notes: this.notes().trim() || undefined,
       });
-      this.saved.emit();
+      this.saved.emit(created);
     } catch {
       this.error.set('No se pudo crear el cliente. Revisa los datos y la conexión.');
     } finally {

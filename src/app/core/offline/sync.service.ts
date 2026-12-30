@@ -134,16 +134,28 @@ export class SyncService {
 
       const scammerRows = (scammers.data ?? []) as ScammerRow[];
 
-      await this.local.putProducts((products.data ?? []) as ProductRow[]);
+      // Lo que tiene un cambio local sin enviar no se pisa.
+      const pending = await this.local.pendingMutations();
+      const pendingOrderIds = new Set(
+        pending.flatMap((mutation) =>
+          mutation.kind === 'order_status' ? [mutation.data.orderId] : [],
+        ),
+      );
+      const pendingProductIds = new Set(
+        pending.flatMap((mutation) =>
+          mutation.kind === 'product_status' ? [mutation.data.productId] : [],
+        ),
+      );
+
+      await this.local.putProducts(
+        ((products.data ?? []) as ProductRow[]).filter((row) => !pendingProductIds.has(row.id)),
+      );
       await this.local.putOrderItems((items.data ?? []) as OrderItemRow[]);
       await this.local.putCustomers((customers.data ?? []) as CustomerRow[]);
       await this.local.putWholesaleOffers(mappedOffers);
       await this.local.putScammers(scammerRows.map(mapScammer));
 
-      const pendingIds = new Set(
-        (await this.local.pendingMutations()).map((mutation) => mutation.data.orderId),
-      );
-      await this.local.putOrders(orderRows.filter((row) => !pendingIds.has(row.id)));
+      await this.local.putOrders(orderRows.filter((row) => !pendingOrderIds.has(row.id)));
       await this.local.setLastSync(
         this.watermark([
           ...(products.data ?? []),
@@ -174,10 +186,18 @@ export class SyncService {
         // Tras 5 intentos se deja de enviar para no probar sin fin.
         if (mutation.tries >= MAX_TRIES) continue;
 
-        const { error } = await supabase
-          .from('orders')
-          .update({ status: mutation.data.status, updated_at: new Date().toISOString() })
-          .eq('id', mutation.data.orderId);
+        const updatedAt = new Date().toISOString();
+        const { error } =
+          mutation.kind === 'order_status'
+            ? await supabase
+                .from('orders')
+                .update({ status: mutation.data.status, updated_at: updatedAt })
+                .eq('id', mutation.data.orderId)
+            : await supabase
+                .from('products')
+                .update({ status: mutation.data.status, updated_at: updatedAt })
+                .eq('id', mutation.data.productId)
+                .is('deleted_at', null);
 
         if (!error) {
           await this.local.removeMutation(mutation.id);

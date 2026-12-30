@@ -11,13 +11,13 @@ Fabric): renderiza componentes nativos reales de Android e iOS, sin DOM, sin JSX
 | Dato | Valor |
 | --- | --- |
 | Plataformas | Android e iOS (Expo SDK 58, React Native 0.88) |
-| Paquete Android | `com.gestorventas.app` (versionCode `1`) |
-| Versión | `1.0.0` |
+| Paquete Android | `com.gestorventas.app` (versionCode `5`) |
+| Versión | `1.1.3` |
 | Backend | Supabase (PostgreSQL + Auth + RLS), compartido con la web |
 | Repositorio | <https://github.com/danysDeveloper/gestor-ventas-mobile> |
 | Proyecto EAS | `@danysdeveloper/gestor-ventas-mobile` |
 
-> **Estado:** fases 1–7 implementadas. El código completo (fases 5–7 + icono) está en la rama
+> **Estado:** fases 1–8 implementadas. El código completo está en la rama
 > `fase-5-mayoristas-estafadores`; `main` todavía conserva la Fase 1 (acceso con Supabase). Hay un
 > APK de vista previa publicado en EAS (ver [Compilar la app](#compilar-la-app)).
 
@@ -86,7 +86,15 @@ Resumen calculado a partir de la copia local del teléfono:
 
 - Lista con buscador por **nombre o SKU** y filtros por estado: **Todos, Publicados, Pausados,
   Borradores y Stock bajo**.
+- Ordenados por **fecha de creación, el más reciente primero**.
+- Estados con color y texto: **Publicado** (verde), **Borrador** (rojo) y **Pausado** (azul).
 - Detalle con foto, SKU, estado, precio público, comisión, proveedor, canales y stock.
+- **Cambiar el estado** desde la píldora de la lista o del detalle. Funciona sin conexión: el cambio
+  se guarda en el teléfono y se envía cuando vuelve la red.
+- **Anuncio para Revolico:** muestra título, precio (USD) y descripción del producto para copiar
+  cada campo. La publicación sigue siendo manual.
+- **Descargar** las imágenes del producto a la galería, en el álbum **«Gestor de Ventas»**, con los
+  nombres `SKU-1.jpg`, `SKU-2.png`…
 - Alta desde **+ Nuevo** (ver [Altas desde la app](#altas-desde-la-app)). Las fotos se añaden
   únicamente desde la web.
 
@@ -106,7 +114,14 @@ Resumen calculado a partir de la copia local del teléfono:
 
 - El cambio de estado se guarda primero en el teléfono y se encola; si no hay red, se envía cuando
   vuelve la conexión.
-- Alta de pedido desde **+ Nuevo**.
+- Alta de pedido desde **+ Nuevo**: cliente de la lista o nombre libre, canal, notas, ítems y
+  **selector múltiple de productos inline** (selector de proveedor para filtrar, buscador y lista; tocar
+  un producto lo agrega al momento y los ya agregados muestran «Ya agregado»).
+- **Vales de proveedor:** botón **Cargar vale** que abre el texto de la plantilla del proveedor ya
+  rellenado con los datos automáticos del pedido (cliente, producto, precios, comisión, total) en un
+  textarea grande y editable, con casillas si el proveedor tiene varios vales. Al crear el pedido se
+  abre WhatsApp (`wa.me`) con el teléfono del proveedor y el texto listo para enviar (sin vales
+  vacíos). Los datos escritos en el vale no se guardan en la base.
 
 ### Mayoristas
 
@@ -122,7 +137,8 @@ Resumen calculado a partir de la copia local del teléfono:
 - **Clientes:** lista con buscador por nombre, teléfono o correo, disponible sin conexión (copia
   local), y alta desde **+ Nuevo**.
 - **Proveedores y canales:** listas con buscador y alta desde **+ Nuevo**. Requieren conexión; no se
-  copian al teléfono.
+  copian al teléfono. Al tocar un proveedor se abre su edición: datos de contacto y **vales de
+  WhatsApp** (título + plantilla con variables `{{clave}}`; agregar y quitar vales).
 - **Estafadores:** reportes con búsqueda por nombre, teléfono, dirección o quién reportó, detalle
   del reporte y alta desde **+ Nuevo**. Se guardan en la copia local. Contienen datos personales de
   terceros: ver [Seguridad y privacidad](#seguridad-y-privacidad).
@@ -144,9 +160,9 @@ local del teléfono.
 | Registro | Campos | Notas |
 | --- | --- | --- |
 | **Producto** | Nombre\*, descripción, precio público\*, stock, costo de proveedor, tipo de comisión\* (porcentaje o monto fijo), valor de comisión\*, estado (borrador / publicado / pausado), proveedor y canales | El SKU lo genera la base de datos. La comisión porcentual no puede superar 100 %. El stock debe ser entero ≥ 0. |
-| **Pedido** | Cliente\* (de la lista o nombre libre + teléfono opcional), canal de venta, notas e ítems\* (producto, cantidad y precio unitario) | Al menos un ítem; cantidad entera ≥ 1 y precio ≥ 0. La comisión se calcula por línea (porcentaje del total de la línea o monto fijo × cantidad) y el total del pedido es la suma de los ítems. Crea el pedido, sus ítems y sus comisiones. |
+| **Pedido** | Cliente\* (de la lista o nombre libre + teléfono opcional), canal de venta, notas e ítems\* (producto, cantidad y precio unitario) y vale opcional | Al menos un ítem; cantidad entera ≥ 1 y precio ≥ 0. La comisión se calcula por línea (porcentaje del total de la línea o monto fijo × cantidad) y el total del pedido es la suma de los ítems. Crea el pedido, sus ítems y sus comisiones; si hay vale, abre WhatsApp al crearlo. |
 | **Cliente** | Nombre\*; teléfono, correo, dirección y notas opcionales | |
-| **Proveedor** | Nombre\*; persona de contacto, teléfono, correo y notas opcionales | |
+| **Proveedor** | Nombre\*; persona de contacto, teléfono, correo, notas y vales (título + texto) opcionales | Cada vale necesita título y texto; los vacíos se descartan. |
 | **Canal** | Nombre\* y notas opcionales | |
 | **Estafador** | Nombre\* y al menos un teléfono\*; dirección, detalles y «reportado por» opcionales | Varios teléfonos separados por coma; se normalizan antes de guardar. |
 | **Gasto** | Categoría\*, monto\* (mayor que cero), moneda (USD o CUP), descripción y fecha (formato `aaaa-mm-dd`, por defecto hoy) | |
@@ -160,12 +176,15 @@ trabajo de campo: consulta, cambio de estado de pedidos y altas rápidas.
 
 | Función | Dónde se hace |
 | --- | --- |
-| Editar o borrar productos, pedidos, clientes, proveedores, canales y estafadores | Web |
+| Editar o borrar productos, pedidos, clientes, canales y estafadores | Web |
+| Editar proveedores y sus vales de WhatsApp | App y web |
 | Fotos de producto | Web |
 | Crear, editar y pausar ofertas mayoristas; reservas de importación | Web |
 | Liquidar comisiones (marcar como cobradas) | Web |
 | Editar o borrar gastos | Web |
-| Cambiar el estado de un pedido | App y web |
+| Cambiar el estado de un pedido o de un producto | App y web |
+| Anuncio para Revolico (copiar título, precio y descripción) | App y web |
+| Descargar las imágenes de un producto | App y web |
 | Crear productos, pedidos, clientes, proveedores, canales, estafadores y gastos | App y web |
 
 ## Arquitectura y stack
@@ -179,6 +198,7 @@ trabajo de campo: consulta, cambio de estado de pedidos y altas rápidas.
 | Almacenamiento local | `expo-sqlite` 58.0.20 (réplica) y `@react-native-async-storage/async-storage` 2.2.0 (sesión y bloqueo de acceso) |
 | Conectividad | `@react-native-community/netinfo` 12.0.1 |
 | Archivos | `expo-file-system` 58.0.18 (caché de imágenes) |
+| Portapapeles y galería | `@ng-native/expo` 0.34.1 con `expo-clipboard` 58.0.4 y `expo-media-library` 58.0.15 |
 | Tests | Vitest 5 + `@ng-native/testing` 0.34.1 |
 | Tipos | TypeScript 6.0.3 (`ngc --noEmit`) |
 
@@ -207,7 +227,7 @@ trabajo de campo: consulta, cambio de estado de pedidos y altas rápidas.
 | `customers` | Clientes |
 | `wholesale_offers` | Ofertas mayoristas con sus escalones de precio y comisión |
 | `scammers` | Reportes de estafadores |
-| `mutations` | Cola de cambios pendientes (cambios de estado de pedidos) |
+| `mutations` | Cola de cambios pendientes (estado de pedidos y de productos) |
 | `meta` | Marca de última sincronización y metadatos |
 
 ### Cómo sincroniza
@@ -220,14 +240,15 @@ trabajo de campo: consulta, cambio de estado de pedidos y altas rápidas.
 2. **Marca de sincronización:** se guarda el `updated_at` más reciente recibido menos **5 segundos**
    de solape (`OVERLAP_MS = 5000`) para no perder cambios por desfase de reloj.
 3. **Escritura local:** todo se guarda en SQLite y las pantallas leen de ahí, así que se ven igual
-   con o sin red. Un pedido con cambio de estado pendiente **no se sobrescribe** con la copia del
-   servidor.
-4. **Subida (push):** el cambio de estado se escribe primero en SQLite y se encola en `mutations`.
-   La cola se envía al momento si hay red, al arrancar la app y cuando NetInfo avisa de que volvió la
-   conexión. Se detiene en el primer fallo y deja de reintentar una mutación tras **5 intentos**
-   (`MAX_TRIES = 5`).
+   con o sin red. Un pedido o un producto con cambio de estado pendiente **no se sobrescribe** con
+   la copia del servidor.
+4. **Subida (push):** el cambio de estado se escribe primero en SQLite y se encola en `mutations`
+   con su tipo (`order_status` o `product_status`). La cola se envía al momento si hay red, al
+   arrancar la app y cuando NetInfo avisa de que volvió la conexión. Se detiene en el primer fallo y
+   deja de reintentar una mutación tras **5 intentos** (`MAX_TRIES = 5`).
 5. **Imágenes:** `image-cache.ts` descarga las fotos a la caché de archivos del teléfono la primera
-   vez y las reutiliza.
+   vez y las reutiliza. La descarga a la galería reutiliza esa caché o baja la imagen firmada, con
+   el nombre final `SKU-n.ext`.
 6. **Altas:** se hacen con red contra Supabase y luego se copian a la réplica local (ver
    [Altas desde la app](#altas-desde-la-app)).
 
@@ -236,7 +257,7 @@ trabajo de campo: consulta, cambio de estado de pedidos y altas rápidas.
 | Sección | Sin conexión | Origen de los datos |
 | --- | --- | --- |
 | Inicio | Sí | Réplica local |
-| Productos (lista y detalle) | Sí | Réplica local |
+| Productos (lista y detalle) | Sí; los cambios de estado quedan en cola | Réplica local + cola |
 | Pedidos (lista y detalle) | Sí; los cambios de estado quedan en cola | Réplica local + cola |
 | Mayoristas (lista y detalle) | Sí | Réplica local |
 | Clientes | Sí | Réplica local |
@@ -307,7 +328,7 @@ más rápidas.
 
 ## Tests y verificación
 
-- **Suite en Node:** `npm test` ejecuta **25 archivos / 88 tests** con Vitest (proyecto `node`),
+- **Suite en Node:** `npm test` ejecuta **38 archivos / 171 tests** con Vitest (proyecto `node`),
   usando `@ng-native/testing` sobre una capa nativa falsa. Cubre lógica de dominio (comisiones,
   monedas, estados de pedido, resumen del Inicio, finanzas), servicios con Supabase simulado, la
   réplica local, la cola de sincronización y pantallas de la app.
@@ -317,8 +338,9 @@ más rápidas.
 - **Configuración Expo:** `npx expo config --type introspect` resuelve la configuración de la app y
   sus plugins.
 
-Última verificación registrada (2026-12-28): `npm test` → 25 archivos / 88 tests PASS;
-`npm run typecheck` → exit 0; `npx expo config --type introspect` → exit 0.
+Última verificación registrada (2026-12-30): `npm test` → 38 archivos / 171 tests PASS;
+`npm run typecheck` → exit 0. Los vales, su diálogo y el selector inline no se revisaron
+visualmente en un teléfono.
 
 ## Compilar la app
 
@@ -345,10 +367,14 @@ Perfiles definidos en `eas.json`:
 - EAS genera y gestiona la keystore de Android en el primer build.
 - Para iOS se necesita macOS/Xcode o configurar credenciales de Apple en EAS; los perfiles actuales
   están orientados a Android.
-- Último APK de vista previa publicado (build `4a470af3`, versionCode `1`):
-  - Descarga: <https://expo.dev/artifacts/eas/ug8JoxGQQxBF9-rA7aSmiIu83vcvYJZiWA-wxLif_Ts.apk>
+- Último APK de vista previa publicado (build `1f3a5cbf`, versión `1.1.3`, versionCode `5`):
+  - Descarga: <https://expo.dev/artifacts/eas/D2ZwIVwL1d3WtnzFVqwcKd1Btyz7AJMzvb9jB5kNTDY.apk>
   - Página del build:
-    <https://expo.dev/accounts/danysdeveloper/projects/gestor-ventas-mobile/builds/4a470af3-99f7-42e7-aa34-f86c32ca40ac>
+    <https://expo.dev/accounts/danysdeveloper/projects/gestor-ventas-mobile/builds/1f3a5cbf-9cf3-4b64-b870-0b4d9695f7a9>
+- APK anterior (versión `1.1.2`, versionCode `4`, build `6a1827ae`):
+  <https://expo.dev/artifacts/eas/Fdptik_tv4M5GWh9QU_xzVNhT-eXC-LTC5NGQbx6rOA.apk>
+- APK anterior (versión `1.1.1`, versionCode `3`, build `e2097575`):
+  <https://expo.dev/artifacts/eas/YXjEIabhOMY6jWCblShz4ZeKrgxbxjTdYcAV41nn-E4.apk>
 
 ### Opción 2: compilación local con Android SDK
 
@@ -388,9 +414,11 @@ El APK queda en `android/app/build/outputs/apk/release/app-release.apk`.
         ├── dashboard/
         │   └── dashboard.ts  Inicio: métricas del mes, avisos y últimos pedidos
         ├── catalog/
-        │   ├── products.ts        lista de productos con buscador y filtros
-        │   ├── product-detail.ts  detalle de producto
-        │   └── product-form.ts    alta de producto
+        │   ├── products.ts        lista de productos con orden, acciones y filtros
+        │   ├── product-detail.ts  detalle de producto con estado y acciones
+        │   ├── product-form.ts    alta de producto
+        │   ├── product-status.ts  estados, tonos y selector nativo de estado
+        │   └── product-publication-dialog.ts  anuncio para Revolico (copiar campos)
         ├── orders/
         │   ├── orders.ts          lista de pedidos
         │   ├── order-detail.ts    detalle y cambio de estado
@@ -435,6 +463,9 @@ El APK queda en `android/app/build/outputs/apk/release/app-release.apk`.
             ├── currency.ts              monedas USD/CUP sin conversión
             ├── forms.ts                 utilidades de formularios
             ├── image-cache.ts           caché de imágenes del teléfono
+            ├── product-publication.ts   campos del anuncio y nombres SKU-n.ext (funciones puras)
+            ├── product-images.ts        resultados y avisos de la descarga a galería
+            ├── product-images.service.ts  guarda imágenes en el álbum «Gestor de Ventas»
             ├── models/                  tipos de producto, pedido, comisión, mayorista y estafador
             └── offline/
                 ├── local-store.ts       interfaz de la réplica local
@@ -461,10 +492,13 @@ El APK queda en `android/app/build/outputs/apk/release/app-release.apk`.
 
 ## Limitaciones conocidas
 
-- **Edición y borrado:** la app solo crea registros y permite cambiar el estado de pedidos; no
-  edita ni borra productos, pedidos, clientes, proveedores, canales, estafadores, ofertas ni gastos.
-- **Altas sin conexión:** no están soportadas; solo los cambios de estado de pedidos se encolan
-  sin red.
+- **Edición y borrado:** la app solo crea registros y permite cambiar el estado de pedidos y de
+  productos; no edita ni borra productos, pedidos, clientes, proveedores, canales, estafadores,
+  ofertas ni gastos.
+- **Altas sin conexión:** no están soportadas; solo los cambios de estado de pedidos y productos se
+  encolan sin red.
+- **Fotos de producto:** se suben, editan y borran solo desde la web; en el teléfono se descargan a
+  la galería y se publican a mano en Revolico.
 - **Borrados no replicados:** los productos y reportes de estafadores borrados en la web
   (`deleted_at`) no se eliminan del teléfono; la sincronización solo los excluye de las consultas
   nuevas.
@@ -478,16 +512,21 @@ El APK queda en `android/app/build/outputs/apk/release/app-release.apk`.
 - **Cola de cambios:** una mutación que falla 5 veces deja de reintentarse automáticamente y no hay
   interfaz en la app para reencolarla o limpiarla.
 - **Listas no virtualizadas:** las listas usan `ScrollView`, por lo que volúmenes grandes de datos
-  pueden afectar el rendimiento.
+  pueden afectar el rendimiento. El selector de productos del pedido pinta por páginas (30 filas
+  y botón «Mostrar más»).
+- **Carga local primero:** el catálogo, los clientes y el alta de pedido leen la copia local
+  (SQLite) al abrirse y sincronizan en segundo plano, para no esperar a la red.
 - **Dependencias:** `npm audit` reporta 3 avisos moderados en dependencias transitivas de Expo.
 - **Tests de dispositivo:** los archivos `*.device.ts` requieren emulador o simulador y no se
   ejecutan en `npm test`.
 
 ## Estado del proyecto
 
-- **Fases 1–7 implementadas:** Fase 1 (acceso con Supabase y sesión persistente), Fase 4 (catálogo,
+- **Fases 1–8 implementadas:** Fase 1 (acceso con Supabase y sesión persistente), Fase 4 (catálogo,
   pedidos y modo offline), Fase 5 (mayoristas y estafadores), Fase 6 (rediseño móvil con 5 pestañas,
-  Inicio con KPIs y paleta Coral), Fase 7 (altas desde la app), icono de la app y vínculo con EAS.
+  Inicio con KPIs y paleta Coral), Fase 7 (altas desde la app), Fase 8 (paridad de productos: orden
+  por fecha, estados con color, cambio de estado en cola, anuncio para Revolico y descarga a la
+  galería), icono de la app y vínculo con EAS.
 - **Ramas en `origin`:**
 
   | Rama | Estado |
@@ -496,8 +535,10 @@ El APK queda en `android/app/build/outputs/apk/release/app-release.apk`.
   | `fase-4-app-movil` | Fase 4 (`5a9cac8`) |
   | `fase-5-mayoristas-estafadores` | Código completo fases 5–7 + icono (`bc89d58`) |
 
-- **Verificación:** 25 archivos / 88 tests PASS, `npm run typecheck` sin errores y build de Android
-  en EAS finalizado (perfil `preview`, versionCode 1).
+- **Verificación:** 38 archivos / 171 tests PASS, `npm run typecheck` sin errores. Alta de pedido
+  con selector simple de cliente (con «Crear cliente» en el momento), selector múltiple de productos
+  inline con filtro por proveedor, vales de proveedor editables y envío por WhatsApp al crear el
+  pedido.
 - **Pendiente:** revisión visual final del rediseño en un teléfono físico, fusionar la rama actual
   con `main` y publicar en Google Play (perfil `production`).
 
@@ -505,7 +546,7 @@ El APK queda en `android/app/build/outputs/apk/release/app-release.apk`.
 
 - Repositorio: <https://github.com/danysDeveloper/gestor-ventas-mobile>
 - App web: <https://gestorventas.pages.dev/>
-- Último APK de vista previa:
-  <https://expo.dev/artifacts/eas/ug8JoxGQQxBF9-rA7aSmiIu83vcvYJZiWA-wxLif_Ts.apk>
+- Último APK de vista previa (1.1.3):
+  <https://expo.dev/artifacts/eas/D2ZwIVwL1d3WtnzFVqwcKd1Btyz7AJMzvb9jB5kNTDY.apk>
 - Build en EAS:
-  <https://expo.dev/accounts/danysdeveloper/projects/gestor-ventas-mobile/builds/4a470af3-99f7-42e7-aa34-f86c32ca40ac>
+  <https://expo.dev/accounts/danysdeveloper/projects/gestor-ventas-mobile/builds/1f3a5cbf-9cf3-4b64-b870-0b4d9695f7a9>

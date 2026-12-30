@@ -59,11 +59,11 @@ const emptyFinance = {
 function providers(session: unknown, online = true) {
   return [
     { provide: AuthService, useValue: authStub(session) },
-    { provide: CatalogService, useValue: { list: vi.fn(async () => []), get: vi.fn(async () => null) } },
+    { provide: CatalogService, useValue: { cached: vi.fn(async () => []), list: vi.fn(async () => []), get: vi.fn(async () => null) } },
     { provide: OrdersService, useValue: { list: vi.fn(async () => []), get: vi.fn(async () => null) } },
     { provide: WholesaleService, useValue: { list: vi.fn(async () => []), get: vi.fn(async () => null) } },
     { provide: ScammerService, useValue: { list: vi.fn(async () => []), get: vi.fn(async () => null) } },
-    { provide: CustomersService, useValue: { list: vi.fn(async () => []) } },
+    { provide: CustomersService, useValue: { cached: vi.fn(async () => []), list: vi.fn(async () => []) } },
     { provide: DirectoryService, useValue: { list: vi.fn(async () => []) } },
     { provide: CommissionsService, useValue: { list: vi.fn(async () => []) } },
     { provide: FinanceService, useValue: { load: vi.fn(async () => emptyFinance) } },

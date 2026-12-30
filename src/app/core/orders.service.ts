@@ -116,7 +116,7 @@ export class OrdersService {
   async updateStatus(id: string, status: OrderStatus): Promise<void> {
     const updatedAt = new Date().toISOString();
     await this.local.updateOrderStatus(id, status, updatedAt);
-    await this.local.enqueue('order_status', { orderId: id, status }, updatedAt);
+    await this.local.enqueue({ kind: 'order_status', data: { orderId: id, status } }, updatedAt);
     await this.sync.flush();
   }
 }
