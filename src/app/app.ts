@@ -11,6 +11,8 @@ import { Dashboard } from './dashboard/dashboard.ts';
 import { Customers } from './directory/customers.ts';
 import { Directory } from './directory/directory.ts';
 import { Finance } from './finance/finance.ts';
+import { FollowUpDetail } from './follow-ups/follow-up-detail.ts';
+import { FollowUps } from './follow-ups/follow-ups.ts';
 import { OrderDetail } from './orders/order-detail.ts';
 import { LoadingState } from './ui/loading-state.ts';
 import { Orders } from './orders/orders.ts';
@@ -29,7 +31,8 @@ type MoreScreen =
   | 'channels'
   | 'scammers'
   | 'commissions'
-  | 'finance';
+  | 'finance'
+  | 'follow-ups';
 
 interface TabItem {
   key: Tab;
@@ -57,6 +60,8 @@ const TABS: readonly TabItem[] = [
     Dashboard,
     Directory,
     Finance,
+    FollowUpDetail,
+    FollowUps,
     LoadingState,
     Login,
     OfferDetail,
@@ -166,6 +171,13 @@ const TABS: readonly TabItem[] = [
                   @case ('finance') {
                     <app-finance />
                   }
+                  @case ('follow-ups') {
+                    @if (followUpId(); as id) {
+                      <app-follow-up-detail [followUpId]="id" (back)="followUpId.set(null)" />
+                    } @else {
+                      <app-follow-ups (select)="followUpId.set($event)" />
+                    }
+                  }
                   @default {
                     <view class="menu">
                       @if (auth.session()?.user?.email; as email) {
@@ -234,6 +246,18 @@ const TABS: readonly TabItem[] = [
                           <view class="line-text">
                             <text class="line-title">Finanzas</text>
                             <text class="line-meta">Neto, gastos y movimientos</text>
+                          </view>
+                          <text class="chevron">›</text>
+                        </pressable>
+                        <pressable
+                          class="line"
+                          accessibilityRole="button"
+                          testID="more-follow-ups"
+                          (press)="openMore('follow-ups')"
+                        >
+                          <view class="line-text">
+                            <text class="line-title">Seguimiento</text>
+                            <text class="line-meta">Postventa y encargos</text>
                           </view>
                           <text class="chevron">›</text>
                         </pressable>
@@ -437,9 +461,15 @@ export class App {
   protected readonly orderId = signal<string | null>(null);
   protected readonly offerId = signal<string | null>(null);
   protected readonly scammerId = signal<string | null>(null);
+  protected readonly followUpId = signal<string | null>(null);
 
   protected readonly showNav = computed(
-    () => !this.productId() && !this.orderId() && !this.offerId() && !this.scammerId(),
+    () =>
+      !this.productId() &&
+      !this.orderId() &&
+      !this.offerId() &&
+      !this.scammerId() &&
+      !this.followUpId(),
   );
 
   /** Dentro de una pantalla de `Más`: la cabecera muestra la vuelta. */
@@ -462,6 +492,8 @@ export class App {
           return 'Comisiones';
         case 'finance':
           return 'Finanzas';
+        case 'follow-ups':
+          return 'Seguimiento';
         default:
           return 'Más';
       }
@@ -500,5 +532,6 @@ export class App {
     this.orderId.set(null);
     this.offerId.set(null);
     this.scammerId.set(null);
+    this.followUpId.set(null);
   }
 }

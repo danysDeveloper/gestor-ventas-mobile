@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import * as SQLite from 'expo-sqlite';
+import type { FollowUp } from '../models/follow-up.model.ts';
 import type { CustomerRow, OrderItemRow, OrderRow, OrderStatus } from '../models/order.model.ts';
 import type { ProductRow, ProductStatus } from '../models/product.model.ts';
 import type { Scammer } from '../models/scammer.model.ts';
@@ -7,7 +8,14 @@ import type { WholesaleOffer } from '../models/wholesale.model.ts';
 import type { LocalStore, PendingMutation, PendingMutationInput } from './local-store.ts';
 
 /** Nombres de tabla válidos: se usan en SQL, nunca vienen de fuera. */
-type Table = 'products' | 'orders' | 'order_items' | 'customers' | 'wholesale_offers' | 'scammers';
+type Table =
+  | 'products'
+  | 'orders'
+  | 'order_items'
+  | 'customers'
+  | 'wholesale_offers'
+  | 'scammers'
+  | 'follow_ups';
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -35,6 +43,9 @@ CREATE TABLE IF NOT EXISTS wholesale_offers (
   id TEXT PRIMARY KEY, updated_at TEXT NOT NULL, data TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS scammers (
+  id TEXT PRIMARY KEY, updated_at TEXT NOT NULL, data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS follow_ups (
   id TEXT PRIMARY KEY, updated_at TEXT NOT NULL, data TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS meta (
@@ -167,6 +178,14 @@ export class SqliteStore implements LocalStore {
 
   async getScammers(): Promise<Scammer[]> {
     return this.readAll<Scammer>('scammers');
+  }
+
+  putFollowUps(rows: FollowUp[]): Promise<void> {
+    return this.upsert('follow_ups', rows);
+  }
+
+  async getFollowUps(): Promise<FollowUp[]> {
+    return this.readAll<FollowUp>('follow_ups');
   }
 
   async enqueue(input: PendingMutationInput, createdAt: string): Promise<void> {

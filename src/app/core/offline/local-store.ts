@@ -1,3 +1,4 @@
+import type { FollowUp } from '../models/follow-up.model.ts';
 import type { CustomerRow, OrderItemRow, OrderRow, OrderStatus } from '../models/order.model.ts';
 import type { ProductRow, ProductStatus } from '../models/product.model.ts';
 import type { Scammer } from '../models/scammer.model.ts';
@@ -53,6 +54,9 @@ export interface LocalStore {
 
   putScammers(rows: Scammer[]): Promise<void>;
   getScammers(): Promise<Scammer[]>;
+
+  putFollowUps(rows: FollowUp[]): Promise<void>;
+  getFollowUps(): Promise<FollowUp[]>;
 
   enqueue(input: PendingMutationInput, createdAt: string): Promise<void>;
   pendingMutations(): Promise<PendingMutation[]>;

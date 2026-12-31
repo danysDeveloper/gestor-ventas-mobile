@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { Pressable, ScrollView, Text, View } from '@ng-native/components';
+import type { FollowUpPrefill } from '../core/models/follow-up.model.ts';
 import { money } from '../core/models/product.model.ts';
 import {
   lineTotal,
@@ -10,12 +11,14 @@ import {
 import { ORDER_FLOW, ORDER_STATUS_LABELS, canTransition } from '../core/order-state.ts';
 import { OrdersService } from '../core/orders.service.ts';
 import { SyncService } from '../core/offline/sync.service.ts';
+import { FollowUpForm } from '../follow-ups/follow-up-form.ts';
 import { LoadingState } from '../ui/loading-state.ts';
 
 /** Detalle de pedido: items, totales y los cambios de estado permitidos. */
 @Component({
   selector: 'app-order-detail',
   imports: [
+    FollowUpForm,
     LoadingState,
     Pressable,
     ScrollView,
@@ -23,6 +26,13 @@ import { LoadingState } from '../ui/loading-state.ts';
     View,
   ],
   template: `
+    @if (creatingFollowUp()) {
+      <app-follow-up-form
+        [prefill]="followUpPrefill()"
+        (saved)="creatingFollowUp.set(false)"
+        (cancel)="creatingFollowUp.set(false)"
+      />
+    } @else {
     <view class="top">
       <pressable class="back" accessibilityRole="button" (press)="back.emit()">
         <text class="back-label">Volver</text>
@@ -88,6 +98,18 @@ import { LoadingState } from '../ui/loading-state.ts';
             </view>
           }
 
+          <view class="actions">
+            <text class="actions-title">Después de la compra</text>
+            <pressable
+              class="action"
+              accessibilityRole="button"
+              testID="order-follow-up"
+              (press)="creatingFollowUp.set(true)"
+            >
+              <text class="action-label">Crear seguimiento</text>
+            </pressable>
+          </view>
+
           @if (saved()) {
             <text class="saved">Estado guardado. Se enviará al volver la red.</text>
           }
@@ -97,6 +119,7 @@ import { LoadingState } from '../ui/loading-state.ts';
       <view class="state">
         <text class="empty">No se encontró el pedido</text>
       </view>
+    }
     }
   `,
   styles: `
@@ -245,6 +268,21 @@ export class OrderDetail implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly saved = signal(false);
+  protected readonly creatingFollowUp = signal(false);
+
+  /** Precarga del seguimiento de postventa con los datos del pedido. */
+  protected readonly followUpPrefill = computed<FollowUpPrefill | null>(() => {
+    const data = this.order();
+    if (!data) return null;
+    return {
+      customerId: data.customerId,
+      orderId: data.id,
+      customerName: data.customerName,
+      phone: data.customerPhone,
+      kind: 'postventa',
+      subject: data.items.map((item) => item.productName).join(', ') || undefined,
+    };
+  });
 
   /** Cambios permitidos desde el estado actual. */
   protected readonly flows = computed<OrderStatus[]>(() => {

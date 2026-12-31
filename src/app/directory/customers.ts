@@ -1,7 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Pressable, ScrollView, Text, TextInput, View } from '@ng-native/components';
 import { CustomersService } from '../core/customers.service.ts';
+import type { FollowUpPrefill } from '../core/models/follow-up.model.ts';
 import type { CustomerRow } from '../core/models/order.model.ts';
+import { FollowUpForm } from '../follow-ups/follow-up-form.ts';
 import { EmptyState } from '../ui/empty-state.ts';
 import { LoadingState } from '../ui/loading-state.ts';
 import { CustomerForm } from './customer-form.ts';
@@ -12,6 +14,7 @@ import { CustomerForm } from './customer-form.ts';
   imports: [
     CustomerForm,
     EmptyState,
+    FollowUpForm,
     LoadingState,
     Pressable,
     ScrollView,
@@ -22,6 +25,12 @@ import { CustomerForm } from './customer-form.ts';
   template: `
     @if (creating()) {
       <app-customer-form (saved)="closeForm()" (cancel)="closeForm()" />
+    } @else if (followUpFor(); as customer) {
+      <app-follow-up-form
+        [prefill]="followUpPrefill(customer)"
+        (saved)="followUpFor.set(null)"
+        (cancel)="followUpFor.set(null)"
+      />
     } @else {
     <view class="head">
       <text-input
@@ -71,6 +80,15 @@ import { CustomerForm } from './customer-form.ts';
                 <text class="name">{{ customer.name }}</text>
                 <text class="meta">{{ detail(customer) }}</text>
               </view>
+              <pressable
+                class="follow-up"
+                accessibilityRole="button"
+                [accessibilityLabel]="'Crear seguimiento para ' + customer.name"
+                [testID]="'customer-follow-up-' + customer.id"
+                (press)="followUpFor.set(customer)"
+              >
+                <text class="follow-up-label">Seguimiento</text>
+              </pressable>
             </view>
           }
         </view>
@@ -151,6 +169,16 @@ import { CustomerForm } from './customer-form.ts';
       color: #6b615c;
       font-size: 12px;
     }
+    .follow-up {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background-color: #f6e7e2;
+    }
+    .follow-up-label {
+      color: #9d3b2d;
+      font-size: 11px;
+      font-weight: 700;
+    }
   `,
 })
 export class Customers implements OnInit {
@@ -158,6 +186,7 @@ export class Customers implements OnInit {
 
   protected readonly customers = signal<CustomerRow[]>([]);
   protected readonly creating = signal(false);
+  protected readonly followUpFor = signal<CustomerRow | null>(null);
   protected readonly query = signal('');
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -205,6 +234,16 @@ export class Customers implements OnInit {
   protected closeForm(): void {
     this.creating.set(false);
     void this.load();
+  }
+
+  /** Precarga del seguimiento de encargo con los datos del cliente. */
+  protected followUpPrefill(customer: CustomerRow): FollowUpPrefill {
+    return {
+      customerId: customer.id,
+      customerName: customer.name,
+      phone: customer.phone ?? undefined,
+      kind: 'encargo',
+    };
   }
 
   protected initial(name: string): string {

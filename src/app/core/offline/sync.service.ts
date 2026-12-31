@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import NetInfo from '@react-native-community/netinfo';
+import { mapFollowUp, type FollowUpRow } from '../models/follow-up.model.ts';
 import type { CustomerRow, OrderItemRow, OrderRow } from '../models/order.model.ts';
 import type { ProductRow } from '../models/product.model.ts';
 import { mapScammer, type ScammerRow } from '../models/scammer.model.ts';
@@ -77,7 +78,7 @@ export class SyncService {
 
     try {
       const since = (await this.local.lastSync()) ?? EPOCH;
-      const [products, orders, customers, offers, scammers] = await Promise.all([
+      const [products, orders, customers, offers, scammers, followUps] = await Promise.all([
         supabase.from('products').select('*').is('deleted_at', null).gt('updated_at', since),
         supabase.from('orders').select('*').gt('updated_at', since),
         supabase.from('customers').select('*').gt('updated_at', since),
@@ -87,13 +88,16 @@ export class SyncService {
           .is('deleted_at', null)
           .gt('updated_at', since),
         supabase.from('scammers').select('*').is('deleted_at', null).gt('updated_at', since),
+        // Los eliminados también se bajan para tacharlos en la copia local.
+        supabase.from('follow_ups').select('*').gt('updated_at', since),
       ]);
       if (
         products.error ||
         orders.error ||
         customers.error ||
         offers.error ||
-        scammers.error
+        scammers.error ||
+        followUps.error
       ) {
         return false;
       }
@@ -133,6 +137,7 @@ export class SyncService {
       }
 
       const scammerRows = (scammers.data ?? []) as ScammerRow[];
+      const followUpRows = (followUps.data ?? []) as FollowUpRow[];
 
       // Lo que tiene un cambio local sin enviar no se pisa.
       const pending = await this.local.pendingMutations();
@@ -154,6 +159,7 @@ export class SyncService {
       await this.local.putCustomers((customers.data ?? []) as CustomerRow[]);
       await this.local.putWholesaleOffers(mappedOffers);
       await this.local.putScammers(scammerRows.map(mapScammer));
+      await this.local.putFollowUps(followUpRows.map(mapFollowUp));
 
       await this.local.putOrders(orderRows.filter((row) => !pendingOrderIds.has(row.id)));
       await this.local.setLastSync(
@@ -163,6 +169,7 @@ export class SyncService {
           ...(customers.data ?? []),
           ...offerRows,
           ...scammerRows,
+          ...followUpRows,
         ]),
       );
 

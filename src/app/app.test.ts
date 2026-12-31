@@ -9,6 +9,7 @@ import { CustomersService } from './core/customers.service.ts';
 import { DashboardService } from './core/dashboard.service.ts';
 import { DirectoryService } from './core/directory.service.ts';
 import { FinanceService } from './core/finance.service.ts';
+import { FollowUpService } from './core/follow-up.service.ts';
 import { SyncService } from './core/offline/sync.service.ts';
 import { OrdersService } from './core/orders.service.ts';
 import { ScammerService } from './core/scammer.service.ts';
@@ -67,6 +68,7 @@ function providers(session: unknown, online = true) {
     { provide: DirectoryService, useValue: { list: vi.fn(async () => []) } },
     { provide: CommissionsService, useValue: { list: vi.fn(async () => []) } },
     { provide: FinanceService, useValue: { load: vi.fn(async () => emptyFinance) } },
+    { provide: FollowUpService, useValue: { cached: vi.fn(async () => []), list: vi.fn(async () => []) } },
     { provide: DashboardService, useValue: summaryStub },
     { provide: SyncService, useValue: syncStub(online) },
   ];
@@ -119,6 +121,17 @@ test('Más abre Comisiones y vuelve con la flecha', async () => {
 
   await user.press(screen.getByTestId('more-back'));
   expect(await screen.findByTestId('more-finance')).toBeTruthy();
+});
+
+test('Más abre Seguimiento', async () => {
+  await render(App, { providers: providers({ user: { email: 'ana@example.com' } }) });
+
+  const user = userEvent.setup();
+  await user.press(screen.getByTestId('tab-more'));
+  await screen.findByTestId('more-follow-ups');
+  await user.press(screen.getByTestId('more-follow-ups'));
+
+  expect(await screen.findByText('No hay seguimientos')).toBeTruthy();
 });
 
 test('sin red muestra el aviso en la cabecera', async () => {
