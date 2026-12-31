@@ -2,7 +2,7 @@
   "expo": {
     "name": "Gestor de Ventas",
     "slug": "gestor-ventas-mobile",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "platforms": [
       "ios",
       "android"
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.gestorventas.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "INTERNET",
         "ACCESS_NETWORK_STATE"

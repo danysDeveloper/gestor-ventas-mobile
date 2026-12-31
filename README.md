@@ -11,8 +11,8 @@ Fabric): renderiza componentes nativos reales de Android e iOS, sin DOM, sin JSX
 | Dato | Valor |
 | --- | --- |
 | Plataformas | Android e iOS (Expo SDK 58, React Native 0.88) |
-| Paquete Android | `com.gestorventas.app` (versionCode `6`) |
-| Versión | `1.1.4` |
+| Paquete Android | `com.gestorventas.app` (versionCode `7`) |
+| Versión | `1.1.5` |
 | Backend | Supabase (PostgreSQL + Auth + RLS), compartido con la web |
 | Repositorio | <https://github.com/danysDeveloper/gestor-ventas-mobile> |
 | Proyecto EAS | `@danysdeveloper/gestor-ventas-mobile` |
