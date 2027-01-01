@@ -367,10 +367,12 @@ Perfiles definidos en `eas.json`:
 - EAS genera y gestiona la keystore de Android en el primer build.
 - Para iOS se necesita macOS/Xcode o configurar credenciales de Apple en EAS; los perfiles actuales
   están orientados a Android.
-- Último APK de vista previa publicado (build `1f3a5cbf`, versión `1.1.3`, versionCode `5`):
-  - Descarga: <https://expo.dev/artifacts/eas/D2ZwIVwL1d3WtnzFVqwcKd1Btyz7AJMzvb9jB5kNTDY.apk>
+- Último APK de vista previa publicado (build `080e3e9f`, versión `1.1.5`, versionCode `7`):
+  - Descarga: <https://expo.dev/artifacts/eas/X-OPnuzRVIyM3MGeLx1jAS6dS7AF0Nt2P8IOT0yZyYI.apk>
   - Página del build:
-    <https://expo.dev/accounts/danysdeveloper/projects/gestor-ventas-mobile/builds/1f3a5cbf-9cf3-4b64-b870-0b4d9695f7a9>
+    <https://expo.dev/accounts/danysdeveloper/projects/gestor-ventas-mobile/builds/080e3e9f-d774-440d-ba18-69d437789c56>
+- APK anterior (versión `1.1.3`, versionCode `5`, build `1f3a5cbf`):
+  - Descarga: <https://expo.dev/artifacts/eas/D2ZwIVwL1d3WtnzFVqwcKd1Btyz7AJMzvb9jB5kNTDY.apk>
 - APK anterior (versión `1.1.2`, versionCode `4`, build `6a1827ae`):
   <https://expo.dev/artifacts/eas/Fdptik_tv4M5GWh9QU_xzVNhT-eXC-LTC5NGQbx6rOA.apk>
 - APK anterior (versión `1.1.1`, versionCode `3`, build `e2097575`):
@@ -546,7 +548,7 @@ El APK queda en `android/app/build/outputs/apk/release/app-release.apk`.
 
 - Repositorio: <https://github.com/danysDeveloper/gestor-ventas-mobile>
 - App web: <https://gestorventas.pages.dev/>
-- Último APK de vista previa (1.1.3):
-  <https://expo.dev/artifacts/eas/D2ZwIVwL1d3WtnzFVqwcKd1Btyz7AJMzvb9jB5kNTDY.apk>
+- Último APK de vista previa (1.1.5):
+  <https://expo.dev/artifacts/eas/X-OPnuzRVIyM3MGeLx1jAS6dS7AF0Nt2P8IOT0yZyYI.apk>
 - Build en EAS:
-  <https://expo.dev/accounts/danysdeveloper/projects/gestor-ventas-mobile/builds/1f3a5cbf-9cf3-4b64-b870-0b4d9695f7a9>
+  <https://expo.dev/accounts/danysdeveloper/projects/gestor-ventas-mobile/builds/080e3e9f-d774-440d-ba18-69d437789c56>
